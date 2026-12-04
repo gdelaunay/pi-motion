@@ -82,7 +82,8 @@ for (let i = 0; i < frames; i++) {
   if (i % 15 === 0) onUpdate({ content: [{ type: 'text', text: `image ${i}/${frames} (${((i / frames) * 100).toFixed(0)} %)` }] });
 }
 ff.stdin.end();
-await new Promise((r) => ff.on('close', r));
+const vcode = await new Promise((r) => ff.on('close', r));
+if (vcode !== 0) throw new Error('encodage vidéo échoué (code ' + vcode + ')');
 
 // --- 3. GIF : conversion palette depuis la vidéo intermédiaire (muet par nature) ---
 if (format === 'gif') {

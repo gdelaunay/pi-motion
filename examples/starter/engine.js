@@ -152,7 +152,7 @@
       };
       btn.onclick = () => (playing ? pause() : play());
       scrub.oninput = () => { const was = playing; if (was) pause(); t = scrub.value * END; show(); };
-      snd.onclick = () => { soundOn = !soundOn; snd.textContent = soundOn ? '🔊' : '🔇'; if (playing) { audio.stop(); if (soundOn) audio.play(t); } };
+      snd.onclick = () => { soundOn = !soundOn; snd.textContent = soundOn ? '🔊' : '🔇'; if (playing) { audio && audio.stop(); if (soundOn && audio) audio.play(t); } };
       addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); btn.onclick(); } });
 
       // Mise à l'échelle du canvas du film dans la fenêtre

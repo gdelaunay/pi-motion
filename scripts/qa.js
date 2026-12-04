@@ -28,9 +28,8 @@ const fs = require('fs');
   await page.goto('file://' + path.join(dir, entry));
   await page.waitForSelector('body[data-ready="1"]');
   await page.addStyleTag({ content: '#viewport{bottom:0!important} #controls{display:none} #stage{transform:none!important}' });
-  await page.setViewportSize({ width: W, height: H });
-
   const { END, scenes, W, H } = await page.evaluate(() => ({ END: film.END, scenes: film.scenes, W: film.W, H: film.H }));
+  await page.setViewportSize({ width: W, height: H });
 
   let times;
   if (arg === 'auto') {

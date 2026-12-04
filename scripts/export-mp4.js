@@ -43,14 +43,15 @@ const path = require('path');
     : ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18'];
   const ff = spawn(FFMPEG, ['-y', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-', ...vcodec, vid],
     { stdio: ['pipe', 'inherit', 'inherit'] });
-  const frames = Math.round(END * fps);
+  const frames = Math.max(1, Math.round(END * fps));
   for (let i = 0; i < frames; i++) {
     await page.evaluate((t) => film.render(t), i / fps);
     ff.stdin.write(await page.screenshot({ type: 'png', omitBackground: format === 'alpha' }));
     if (i % fps === 0) process.stdout.write(`\r${(i / fps).toFixed(0)} / ${END.toFixed(0)} s`);
   }
   ff.stdin.end();
-  await new Promise((r) => ff.on('close', r));
+  const vcode = await new Promise((r) => ff.on('close', r));
+  if (vcode !== 0) throw new Error('encodage vidéo échoué (code ' + vcode + ')');
 
   // 2. Son (mp4 seulement) : rendu hors ligne → WAV (pendant que la page est ouverte)
   const wav64 = format === 'mp4'

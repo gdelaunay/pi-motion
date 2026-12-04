@@ -19,8 +19,8 @@ const path = require('path');
   const read = (f) => fs.readFileSync(path.join(dir, f), 'utf8');
   let html = read('player.html');
 
-  // CSS inline
-  html = html.replace(/<link\s+rel="stylesheet"\s+href="style\.css">/,
+  // CSS inline (attributs dans n'importe quel ordre)
+  html = html.replace(/<link\b[^>]*href=["']style\.css["'][^>]*>/,
     () => '<style>\n' + read('style.css') + '\n</style>');
 
   // JS inline (sécurité : un éventuel "</script>" dans le code est neutralisé)
