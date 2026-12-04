@@ -43,3 +43,30 @@ const r = rng(i + 1); // positions fixes ; clignotement : eo((t * 0.8 + i * 0.37
 // Le fond ne tient jamais en place
 ui.drift(grid, t);
 ```
+
+## Pièges connus
+
+Constatés en pratique ; chacun coûte une scène muette ou des heures de débogage.
+
+- **Scène vide = scène plantée.** Le moteur intercepte les erreurs de scène
+  (`engine.js` : try/catch + console.error par image) pour ne pas tuer la lecture.
+  Après chaque `film.render()` inspecté, lire la console (`browser_console`,
+  `levels:["error"]`) : une scène blanche a généralement planté à la première
+  ligne de son `render()`.
+- **Destructurer tout ce qui est utilisé** depuis `kit` (`seg`, `eo`, `eio`, `eob`,
+  `lerp`, `clamp`, `clamp01`, `rng`, `TextFx`, `typist`, `count`…). Un helper
+  non déstructuré = `ReferenceError` intercepté = scène morte silencieuse.
+- **Fichier partagé** (`shared.js`…) : déclarer son `<script>` dans `player.html`.
+  `pack.js` n'inline que les scripts déclarés — un fichier omis sortira du
+  standalone ou de l'export.
+- **SVG : dégradé partagé entre formes** → `gradientUnits="userSpaceOnUse"`,
+  sinon le dégradé redémarre par forme (liserés visibles aux jointures).
+- **Empilement** : une brume, un voile ou une vignette placé après le sujet
+  l'efface. Donner un `z-index` au sujet, ou placer l'effet avant lui.
+- **Coût par image** : éviter `filter: blur()` sur des dizaines d'éléments en
+  1920×1080 — l'export rend en logiciel (`--disable-gpu`) et paie chaque frame.
+  Préférer des `radial-gradient` pré-adoucis, un grain généré une fois sur
+  `<canvas>`, et animer `transform`/`opacity`.
+- **Niveau audio** : viser un pic autour de 0,7 après montage. `S.master({gain})`
+  s'exprime en **dB** (défaut 0) : pour un pic mesuré `p`, régler
+  `S.master({ gain: 20 * Math.log10(0.7 / p) })` (négatif si trop fort).
