@@ -40,8 +40,9 @@ musique synthétisée calée sur la timeline (`T.<scène>` se recale seule).
   (motionkit.io, motionkitui.com) — renommé avant publication.
 - **Export : le harness d'abord.** Vidéo via CDP direct (`scripts/export-cdp.js` sous
   `browser_run_script`) : zéro dépendance npm, **son inclus** (partition rendue hors ligne
-  via OfflineAudioContext → WAV → mux ffmpeg). Playwright (`export-mp4.js`) reste le
-  fallback pour les sessions sans harness (muet — l'audio en ligne n'y est pas encore câblé).
+  via OfflineAudioContext, encodée en WAV par `audio.js renderWav()` → mux ffmpeg).
+  Playwright (`export-mp4.js`) garde le fallback, avec le même son (partagé via `renderWav`) ;
+  non testé en local (Playwright absent) — le chemin CDP couvre la même logique prouvée.
 - **Skill vs extension : skill.** Tout le pipeline tient avec les outils pi existants
   (bash, web_search, browser harness = l'équivalent du Chromium+Playwright de Claude Motion).
   Une extension ne se justifierait que pour une commande interactive `/motion:export`

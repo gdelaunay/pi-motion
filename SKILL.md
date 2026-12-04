@@ -49,7 +49,7 @@ Tous les chemins ci-dessous sont relatifs à ce dossier du skill.
      **avec le son** (partition rendue hors ligne puis muxée). ffmpeg requis.
      La fenêtre Chrome passe devant pendant l'export (Chrome ne peint pas un onglet caché) ;
    - sans harness : `node scripts/export-mp4.js <dossier> [fps] [film.mp4]` —
-     Node + Playwright + ffmpeg, **sans le son** ;
+     Node + Playwright + ffmpeg, avec le son (mêmes `renderWav` + mux) ;
    - le dossier entier : `player.html` suffit, itérable à la main.
 
 ## Limites assumées

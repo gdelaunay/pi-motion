@@ -14,7 +14,7 @@ node scripts/new-film.js ../mon-film intro features outro   # scaffold d'un film
 # écrire les scènes dans ../mon-film/scenes/*.js (api.md), puis :
 node scripts/pack.js ../mon-film                            # → standalone.html autonome
 node scripts/qa.js ../mon-film                              # rend les instants clés + erreurs
-node scripts/export-mp4.js ../mon-film 30 film.mp4          # MP4 (Playwright + ffmpeg, muet)
+node scripts/export-mp4.js ../mon-film 30 film.mp4          # MP4 (Playwright + ffmpeg)
 ```
 
 Sous pi avec le browser harness : l'export passe par CDP directement, **avec le son** —
