@@ -66,8 +66,9 @@
     events.sort((a, b) => a.t - b.t);
 
     // ---------- Lecture (temps réel) et rendu hors ligne (export) ----------
-    let ctx = null;
-    const playInto = (ctx2, from) => {
+    let ctx = null, sched = null;
+    // Grave le bus + le buffer de bruit d'un contexte ; now = instant de ancrage.
+    const graph = (ctx2, from) => {
       const out = ctx2.createGain();
       out.connect(ctx2.destination);
       const g0 = Math.pow(10, masterDb / 20), now = ctx2.currentTime + 0.05;
@@ -80,18 +81,47 @@
       const ch = noiseBuf.getChannelData(0);
       for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
       const X = { ctx: ctx2, out, noiseBuf };
+      return { X, now };
+    };
+    const fire = (X, at, e) => {
+      if (e.kind === 'note') { const p = programs[e.track] || { patch: 'keys', pan: 0 }; tone(X, at, e.f, e.dur, e.vel, p.patch, p.pan); }
+      else if (e.kind === 'drum') drum(X, at, e.name, e.vel);
+      else fx(X, at, e);
+    };
+    // Hors ligne : tout est planifié d'un coup (hors chemin temps réel).
+    const playInto = (ctx2, from) => {
+      const { X, now } = graph(ctx2, from);
       for (const e of events) {
         if (e.t < from - 0.02 || e.t > END) continue;
-        const at = now + (e.t - from);
-        if (e.kind === 'note') { const p = programs[e.track] || { patch: 'keys', pan: 0 }; tone(X, at, e.f, e.dur, e.vel, p.patch, p.pan); }
-        else if (e.kind === 'drum') drum(X, at, e.name, e.vel);
-        else fx(X, at, e);
+        fire(X, now + (e.t - from), e);
       }
     };
     return {
       events,
-      play(from) { this.stop(); ctx = new AudioContext(); playInto(ctx, from); },
-      stop() { if (ctx) { ctx.close(); ctx = null; } },
+      // Temps réel : scheduler à fenêtre glissante ( LOOK s d'avance ).
+      // Planifier les ~1000 événements d'un coup crée des milliers de nœuds
+      // vivants : l'audio thread manque ses deadlines → grésillements aléatoires.
+      play(from) {
+        this.stop();
+        ctx = new AudioContext();
+        const { X, now } = graph(ctx, from);
+        const LOOK = 1.5;
+        let i = 0, done = false;
+        const tick = () => {
+          if (!ctx || done) return;
+          const head = ctx.currentTime - now + LOOK;
+          while (i < events.length && events[i].t - from <= head) {
+            const e = events[i++];
+            if (e.t > END) { done = true; break; }
+            if (e.t < from - 0.02) continue;
+            fire(X, Math.max(now + (e.t - from), ctx.currentTime + 0.005), e);
+          }
+          if (done || head > END - from + 0.7) this.stop();
+        };
+        tick();
+        sched = setInterval(tick, 200);
+      },
+      stop() { if (sched) { clearInterval(sched); sched = null; } if (ctx) { ctx.close(); ctx = null; } },
       // Rend toute la partition hors ligne → Promise<AudioBuffer> (synthé identique,
       // mais sans temps réel — sert à l'export).
       render() {
