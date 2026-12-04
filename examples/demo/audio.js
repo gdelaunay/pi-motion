@@ -65,34 +65,61 @@
     if (scoreFn) scoreFn(S, T);
     events.sort((a, b) => a.t - b.t);
 
-    // ---------- Lecture ----------
+    // ---------- Lecture (temps réel) et rendu hors ligne (export) ----------
     let ctx = null;
+    const playInto = (ctx2, from) => {
+      const out = ctx2.createGain();
+      out.connect(ctx2.destination);
+      const g0 = Math.pow(10, masterDb / 20), now = ctx2.currentTime + 0.05;
+      out.gain.setValueAtTime(g0, now);
+      if (fadeOut && from < END) {
+        out.gain.setValueAtTime(g0, now + Math.max(0, END - fadeOut - from));
+        out.gain.linearRampToValueAtTime(0.0001, now + END - from);
+      }
+      const noiseBuf = ctx2.createBuffer(1, ctx2.sampleRate, ctx2.sampleRate);
+      const ch = noiseBuf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+      const X = { ctx: ctx2, out, noiseBuf };
+      for (const e of events) {
+        if (e.t < from - 0.02 || e.t > END) continue;
+        const at = now + (e.t - from);
+        if (e.kind === 'note') { const p = programs[e.track] || { patch: 'keys', pan: 0 }; tone(X, at, e.f, e.dur, e.vel, p.patch, p.pan); }
+        else if (e.kind === 'drum') drum(X, at, e.name, e.vel);
+        else fx(X, at, e);
+      }
+    };
     return {
       events,
-      play(from) {
-        this.stop();
-        ctx = new AudioContext();
-        const out = ctx.createGain();
-        out.connect(ctx.destination);
-        const g0 = Math.pow(10, masterDb / 20), now = ctx.currentTime + 0.05;
-        out.gain.setValueAtTime(g0, now);
-        if (fadeOut && from < END) {
-          out.gain.setValueAtTime(g0, now + Math.max(0, END - fadeOut - from));
-          out.gain.linearRampToValueAtTime(0.0001, now + END - from);
-        }
-        const noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-        const ch = noiseBuf.getChannelData(0);
-        for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
-        const X = { ctx, out, noiseBuf };
-        for (const e of events) {
-          if (e.t < from - 0.02 || e.t > END) continue;
-          const at = now + (e.t - from);
-          if (e.kind === 'note') { const p = programs[e.track] || { patch: 'keys', pan: 0 }; tone(X, at, e.f, e.dur, e.vel, p.patch, p.pan); }
-          else if (e.kind === 'drum') drum(X, at, e.name, e.vel);
-          else fx(X, at, e);
-        }
-      },
+      play(from) { this.stop(); ctx = new AudioContext(); playInto(ctx, from); },
       stop() { if (ctx) { ctx.close(); ctx = null; } },
+      // Rend toute la partition hors ligne → Promise<AudioBuffer> (synthé identique,
+      // mais sans temps réel — sert à l'export).
+      render() {
+        const sr = 44100, octx = new OfflineAudioContext(2, Math.ceil(sr * (END + 0.6)), sr);
+        playInto(octx, 0);
+        return octx.startRendering();
+      },
+      // Idem, encodé en WAV base64 — ce que consomment les scripts d'export.
+      async renderWav() {
+        const b = await this.render();
+        const nCh = b.numberOfChannels, len = b.length, bytes = 44 + len * nCh * 2;
+        const v = new DataView(new ArrayBuffer(bytes));
+        const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+        str(0, 'RIFF'); v.setUint32(4, bytes - 8, true); str(8, 'WAVE'); str(12, 'fmt ');
+        v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, nCh, true);
+        v.setUint32(24, b.sampleRate, true); v.setUint32(28, b.sampleRate * nCh * 2, true);
+        v.setUint16(32, nCh * 2, true); v.setUint16(34, 16, true); str(36, 'data');
+        v.setUint32(40, len * nCh * 2, true);
+        const chs = []; for (let c = 0; c < nCh; c++) chs.push(b.getChannelData(c));
+        let o = 44;
+        for (let i = 0; i < len; i++) for (let c = 0; c < nCh; c++) {
+          const s = Math.max(-1, Math.min(1, chs[c][i]));
+          v.setInt16(o, s < 0 ? s * 0x8000 : s * 0x7fff, true); o += 2;
+        }
+        const u8 = new Uint8Array(v.buffer); let bin = '';
+        for (let i = 0; i < u8.length; i += 32768) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
+        return btoa(bin);
+      },
     };
   }
 

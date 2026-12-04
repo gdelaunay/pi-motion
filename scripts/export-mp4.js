@@ -20,7 +20,9 @@ const path = require('path');
 
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1920, height: 1136 } });
-  await page.goto('file://' + path.join(dir, 'player.html'));
+  const entry = ['player.html', 'index.html'].find((f) => fs.existsSync(path.join(dir, f)));
+  if (!entry) throw new Error('pas de player.html ni index.html dans ' + dir);
+  await page.goto('file://' + path.join(dir, entry));
   await page.waitForSelector('body[data-ready="1"]');
   await page.addStyleTag({ content: '#viewport{bottom:0!important} #controls{display:none} #stage{transform:none!important}' });
   await page.setViewportSize({ width: 1920, height: 1080 });

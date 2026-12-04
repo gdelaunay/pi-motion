@@ -30,7 +30,9 @@ const WAV_EXPR = `(async () => {
 })()`;
 
 // --- 0. Onglet dédié, fenêtre exacte 1920×1080, sans contrôles ---
-const url = 'file:///' + path.join(dir, 'player.html').replace(/\\/g, '/');
+const entry = ['player.html', 'index.html'].find((f) => fs.existsSync(path.join(dir, f)));
+if (!entry) throw new Error('pas de player.html ni index.html dans ' + dir);
+const url = 'file:///' + path.join(dir, entry).replace(/\\/g, '/');
 await daemon.newTab(url);
 await new Promise((r) => setTimeout(r, 300));
 const cur = await daemon.current();
@@ -48,6 +50,8 @@ for (let i = 0; i < 150; i++) {
   if (r.data.result.value === true) break;
   await new Promise((r2) => setTimeout(r2, 100));
 }
+const chk = await s.call('Runtime.evaluate', { expression: 'document.body.dataset.ready === "1"', returnByValue: true });
+if (!chk.data.result.value) throw new Error('le film ne s’initialise pas dans ' + dir + ' (' + entry + ') — ouvrir la page et lire sa console');
 const meta = await s.call('Runtime.evaluate', { expression: 'JSON.stringify({ END: film.END, n: film.scenes.length })', returnByValue: true });
 const { END } = JSON.parse(meta.data.result.value);
 
