@@ -17,7 +17,7 @@ musique, QA automatique, export).
 |---|---|
 | `SKILL.md` | Instructions du skill — le workflow complet (explorer → storyboard → scènes → musique → QA → export) |
 | `assets/kit/` | Le moteur copié dans chaque film : `engine.js`, `audio.js`, `widgets.js`, `style.css`, templates (`player.html`, `score.js`, `scenes/_template.js`) |
-| `scripts/` | `new-film.js` (scaffold), `qa.js` (QA sans harness), `pack.js` (standalone.html), `export-mp4.js` (MP4) |
+| `scripts/` | `new-film.js` (scaffold), `qa.js` (QA sans harness), `pack.js` (standalone.html), `export-cdp.js` (MP4 via harness, avec son), `export-mp4.js` (MP4 via Playwright, fallback) |
 | `references/` | `api.md` (doc d'authoring), `techniques.md` (catalogue), `claude-motion-capacites.md` (capacités d'origine) |
 | `examples/starter/` | Film starter complet (2 scènes), tel que produit par le scaffold |
 | `examples/demo/` | **La démo originale, copie complète et autonome** — 6 scènes, le meilleur référentiel de ce que le moteur sait faire |
@@ -38,6 +38,10 @@ musique synthétisée calée sur la timeline (`T.<scène>` se recale seule).
   pas protégeables, seul le code l'est.
 - **Nom : pi-motion.** Le nom de travail « MotionKit » était déjà pris
   (motionkit.io, motionkitui.com) — renommé avant publication.
+- **Export : le harness d'abord.** Vidéo via CDP direct (`scripts/export-cdp.js` sous
+  `browser_run_script`) : zéro dépendance npm, **son inclus** (partition rendue hors ligne
+  via OfflineAudioContext → WAV → mux ffmpeg). Playwright (`export-mp4.js`) reste le
+  fallback pour les sessions sans harness (muet — l'audio en ligne n'y est pas encore câblé).
 - **Skill vs extension : skill.** Tout le pipeline tient avec les outils pi existants
   (bash, web_search, browser harness = l'équivalent du Chromium+Playwright de Claude Motion).
   Une extension ne se justifierait que pour une commande interactive `/motion:export`

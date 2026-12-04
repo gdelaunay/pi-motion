@@ -44,8 +44,12 @@ Tous les chemins ci-dessous sont relatifs à ce dossier du skill.
 7. **Livraison** — selon la demande :
    - un seul fichier : `node scripts/pack.js <dossier> [sortie.html]` — tout inline
      (JS minifié si esbuild dispo, sinon brut) ;
-   - vidéo : `node scripts/export-mp4.js <dossier> [fps=30] [film.mp4]` — image par image
-     via Playwright + ffmpeg, **sans le son** ;
+   - vidéo : **export-cdp.js** via le harness — `browser_run_script` sur
+     `scripts/export-cdp.js` avec params `{ dir, fps, out }`. Zéro npm install,
+     **avec le son** (partition rendue hors ligne puis muxée). ffmpeg requis.
+     La fenêtre Chrome passe devant pendant l'export (Chrome ne peint pas un onglet caché) ;
+   - sans harness : `node scripts/export-mp4.js <dossier> [fps] [film.mp4]` —
+     Node + Playwright + ffmpeg, **sans le son** ;
    - le dossier entier : `player.html` suffit, itérable à la main.
 
 ## Limites assumées

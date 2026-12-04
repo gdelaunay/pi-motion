@@ -14,8 +14,12 @@ node scripts/new-film.js ../mon-film intro features outro   # scaffold d'un film
 # écrire les scènes dans ../mon-film/scenes/*.js (api.md), puis :
 node scripts/pack.js ../mon-film                            # → standalone.html autonome
 node scripts/qa.js ../mon-film                              # rend les instants clés + erreurs
-node scripts/export-mp4.js ../mon-film 30 film.mp4          # MP4 (Playwright + ffmpeg)
+node scripts/export-mp4.js ../mon-film 30 film.mp4          # MP4 (Playwright + ffmpeg, muet)
 ```
+
+Sous pi avec le browser harness : l'export passe par CDP directement, **avec le son** —
+`browser_run_script` sur `scripts/export-cdp.js`, params `{ dir, fps, out }`. Aucun npm
+install requis (voir `SKILL.md`).
 
 Ou simplement ouvrir `examples/starter/player.html` (double-clic) pour voir le starter tourner.
 
