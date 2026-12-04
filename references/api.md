@@ -42,7 +42,7 @@ Contrat :
 | `lerp(a, b, p)` | interpolation linéaire |
 | `eo` / `ei` / `eio` / `eob(x, s)` | courbes d'easing : décélère / accélère / symétrique / dépasse puis revient |
 | `rng(seed)` | aléatoire **déterministe** : même graine → mêmes valeurs à chaque image |
-| `h(html)` / `esc(s)` | crée un élément depuis du HTML / échappe du texte |
+| `h(html)` / `esc(s)` | crée un élément depuis du HTML (plusieurs racines = enveloppées automatiquement) / échappe du texte |
 | `typist(texte, t0, cps)` | effet de frappe → `.count(t)` = nb de caractères visibles, `.end` = fin de frappe |
 | `count(el, t, t0, t1, {from})` | anime un nombre écrit dans le HTML (« +12 480 », « 72 % ») jusqu'à sa valeur finale |
 | `TextFx.fadeFromRight(el, t, t0, {stagger, dur, dx})` | les mots arrivent un par un depuis la droite |

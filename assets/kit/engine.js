@@ -27,7 +27,14 @@
 
   // ---------- DOM ----------
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const h = (html) => { const tpl = document.createElement('template'); tpl.innerHTML = html.trim(); return tpl.content.firstElementChild; };
+  // Plusieurs racines → on enveloppe : rien n'est jamais perdu silencieusement.
+  const h = (html) => {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html.trim();
+    const roots = [...tpl.content.childNodes].filter((n) => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()));
+    if (roots.length === 1 && roots[0].nodeType === 1) return roots[0];
+    const div = document.createElement('div'); div.append(...roots); return div;
+  };
 
   // ---------- Texte ----------
   // Effet de frappe : combien de caractères sont visibles à l'instant t

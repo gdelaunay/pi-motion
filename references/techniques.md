@@ -59,6 +59,11 @@ Constatés en pratique ; chacun coûte une scène muette ou des heures de débog
 - **Fichier partagé** (`shared.js`…) : déclarer son `<script>` dans `player.html`.
   `pack.js` n'inline que les scripts déclarés — un fichier omis sortira du
   standalone ou de l'export.
+- **Plusieurs racines dans un seul `h()`** : tout est enveloppé dans un `<div>`
+  automatiquement (la position des enfants absolus est inchangée, le `<div>` n'a
+  pas de style). Historiquement `h()` ne gardait que le premier élément et jetait
+  le reste en silence — symptôme typique : `render X : Cannot read properties of
+  null (reading 'style')` sur toutes les scènes d'un coup.
 - **SVG : dégradé partagé entre formes** → `gradientUnits="userSpaceOnUse"`,
   sinon le dégradé redémarre par forme (liserés visibles aux jointures).
 - **Empilement** : une brume, un voile ou une vignette placé après le sujet
