@@ -1,45 +1,50 @@
 # pi-motion
 
-Skill du coding agent **pi** : générer des films motion-design à la demande — storyboard,
-scènes, musique synthétisée, QA déterministe, export. Le moteur est du HTML/CSS/JS **pur** :
-zéro dépendance, zéro build, chaque image est une fonction pure du temps (`render(t)`).
+Skill for the **pi** coding agent: generate motion-design films on demand — storyboard,
+scenes, synthesized music, deterministic QA, export. The engine is **pure** HTML/CSS/JS:
+no dependencies, no build, every frame is a pure function of time (`render(t)`).
 
-Chargé par pi, le skill expose un workflow complet (explorer → storyboard → scènes → musique →
-QA → export). Sans pi, le kit fonctionne aussi à la main : voir `references/api.md`.
+Loaded by pi, the skill exposes a full workflow (explore → storyboard → scenes → music →
+QA → export). Without pi, the kit also works by hand: see `references/api.md`.
 
-## Démarrage rapide (sans pi)
+*Français : [README.fr.md](README.fr.md).*
+
+## Quick start (without pi)
 
 ```bash
-node scripts/new-film.js ../mon-film intro features outro   # scaffold d'un film (16:9)
-node scripts/new-film.js ../mon-film intro --format 9:16   # vertical, pour les réseaux
-# écrire les scènes dans ../mon-film/scenes/*.js (api.md), puis :
-node scripts/pack.js ../mon-film                            # → standalone.html autonome
-node scripts/qa.js ../mon-film                              # rend les instants clés + erreurs
-node scripts/export-mp4.js ../mon-film 30 film.mp4          # MP4 (Playwright + ffmpeg)
+node scripts/new-film.js ../my-film intro features outro   # scaffold a film (16:9)
+node scripts/new-film.js ../my-film intro --format 9:16    # vertical, for social
+# write the scenes in ../my-film/scenes/*.js (see api.md), then:
+node scripts/qa-cdp.js ../my-film                           # renders key instants + errors
+node scripts/pack.js ../my-film                             # → standalone.html
+node scripts/export-cdp.js ../my-film 30 film.mp4           # MP4 (Chrome + ffmpeg, with sound)
 ```
 
-Export vidéo : `node scripts/export-cdp.js <dossier> [fps] [sortie] [format]` — lance un
-Chrome headless dédié (profil vierge temporaire : rien ne s'affiche, le Chrome de
-l'utilisateur n'est pas touché), **avec le son** en mp4. Zéro npm install :
+Video export: `node scripts/export-cdp.js <dir> [fps] [output] [format]` — launches a
+dedicated headless Chrome (throwaway blank profile: nothing shows up, the user's
+Chrome is not touched), **with sound** in mp4. Zero npm install:
 Node ≥ 22 + Chrome/Edge + ffmpeg.
 
-Ou simplement ouvrir `examples/starter/player.html` (double-clic) pour voir le starter tourner.
+Or just open `examples/demo/player.html` (double-click) to see the 6-scene demo run.
 
 ## Structure
 
-| Entrée | Rôle |
+| Entry | Role |
 |---|---|
-| `SKILL.md` | Instructions du skill (workflow) |
-| `assets/kit/` | Le moteur copié dans chaque film : `engine.js`, `audio.js`, `widgets.js`, `style.css`, templates |
-| `scripts/` | `new-film.js` (scaffold), `qa-cdp.js` (QA via Chrome headless dédié), `qa.js` (QA fallback Playwright), `pack.js` (standalone.html), `export-cdp.js` (vidéo via Chrome headless dédié), `export-mp4.js` (fallback Playwright) |
-| `references/` | `api.md` (doc d'authoring), `techniques.md` (catalogue d'ambition) |
-| `examples/starter/` | Film starter complet (2 scènes), tel que produit par le scaffold |
-| `examples/demo/` | Démo 6 scènes — le référentiel de ce que le moteur sait faire |
-| `PROJECT.md` | État du projet, décisions, roadmap |
+| `SKILL.md` | Skill instructions (workflow) |
+| `assets/kit/` | The engine copied into every film: `engine.js`, `audio.js`, `widgets.js`, `style.css`, `fonts/`, templates. **Only copy of the engine.** |
+| `scripts/` | `new-film.js` (scaffold), `qa-cdp.js` (QA through a dedicated headless Chrome), `qa.js` (Playwright QA fallback), `pack.js` (standalone.html), `export-cdp.js` (video through a dedicated headless Chrome), `export-mp4.js` (Playwright fallback), `peak.js` (audio level measurement) |
+| `references/` | `api.md` (authoring doc), `techniques.md` (ambition catalog) |
+| `examples/demo/` | 6-scene demo, the visual reference for what the engine can do — loads the kit from `assets/kit/`, keeps no copy of it |
+| `PROJECT.md` | Project state, decisions, roadmap (French) |
 
-## Installation comme skill pi
+## Installing as a pi skill
 
-Copier ce dossier dans `~/.pi/agent/skills/` (ou `.agents/skills/` du projet), puis
-`/skill:pi-motion` ou simple demande (« fais-moi un film motion-design de mon projet »).
+Copy this folder into `~/.pi/agent/skills/` (or the project's `.agents/skills/`), then
+`/skill:pi-motion` or just ask ("make me a motion-design film about my project").
 
-Console du lecteur : `film.render(12.5)` saute à l'instant 12,5 s ; `film.END` ; `film.scenes`.
+Player console: `film.render(12.5)` jumps to instant 12.5 s; `film.END`; `film.scenes`.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

@@ -1,4 +1,4 @@
-// Scène 3 — Le code (4 s) : un éditeur, l'arborescence, des lignes surlignées une à une.
+// Scene 3 — The code (4 s): an editor, the file tree, lines highlighted one by one.
 (() => {
   const { seg, eo, eio, lerp, TextFx } = kit;
 
@@ -30,12 +30,12 @@
     },
     render(t) {
       ui.drift(this.grid, t);
-      this.cam.style.transform = 'scale(' + lerp(1, 1.06, eio(seg(t, 0.3, 4))) + ')'; // zoom lent sur le code
+      this.cam.style.transform = 'scale(' + lerp(1, 1.06, eio(seg(t, 0.3, 4))) + ')'; // slow zoom into the code
       ui.enter(this.ed, t, -0.3, 80);
-      const sel = Math.min(5, Math.floor(seg(t, 0.2, 1.4) * 6)); // la sélection descend jusqu'à Dashboard.tsx
+      const sel = Math.min(5, Math.floor(seg(t, 0.2, 1.4) * 6)); // the selection moves down to Dashboard.tsx
       this.files.forEach((f, i) => { f.style.background = i === sel ? 'color-mix(in srgb, var(--main) 22%, transparent)' : 'transparent'; });
       this.lns.forEach((l, i) => { l.style.opacity = eo(seg(t, 0.2 + i * 0.08, 0.6 + i * 0.08)); });
-      this.hls.forEach((h, i) => { // surlignage qui passe de ligne en ligne
+      this.hls.forEach((h, i) => { // highlight traveling from line to line
         const a = 1.3 + i * 0.28;
         h.style.opacity = (eo(seg(t, a, a + 0.25)) * (1 - 0.75 * eo(seg(t, a + 0.5, a + 0.9)))).toFixed(2);
       });

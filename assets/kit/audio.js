@@ -1,7 +1,7 @@
 /*
- * Petit synthétiseur Web Audio. score.js décrit la musique comme une liste d'événements
- * (notes, batterie, bruitages) sur la même ligne de temps que l'image ; ici on les joue.
- * Tout est synthétisé : aucun fichier audio.
+ * Small Web Audio synthesizer. score.js describes the music as a list of events
+ * (notes, drums, sound effects) on the same timeline as the image; this file plays them.
+ * Everything is synthesized: no audio files.
  */
 (() => {
   const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -11,7 +11,7 @@
     return 440 * Math.pow(2, (midi - 69) / 12);
   };
 
-  // Instruments : oscillateurs [type, multiple de fréquence, désaccord, niveau] + enveloppe
+  // Instruments: oscillators [type, frequency multiple, detune, level] + envelope
   const PATCHES = {
     pad:     { osc: [['sawtooth', 1, -7, .5], ['sawtooth', 1, 7, .5]], a: .4, r: .8, sustain: true, lp: 900, gain: .10 },
     bass:    { osc: [['triangle', 1, 0, 1], ['sine', .5, 0, .6]], a: .01, r: .15, sustain: true, gain: .32 },
@@ -23,7 +23,7 @@
     keys:    { osc: [['triangle', 1, 0, 1]], a: .01, d: .9, gain: .2 },
   };
 
-  // ---------- Construction de la partition ----------
+  // ---------- Building the score ----------
   function build(scoreFn, scenes, END) {
     const events = [];
     let bpm = 120, t0 = 0, masterDb = 0, fadeOut = 0;
@@ -65,9 +65,9 @@
     if (scoreFn) scoreFn(S, T);
     events.sort((a, b) => a.t - b.t);
 
-    // ---------- Lecture (temps réel) et rendu hors ligne (export) ----------
+    // ---------- Real-time playback and offline render (export) ----------
     let ctx = null, sched = null;
-    // Grave le bus + le buffer de bruit d'un contexte ; now = instant de ancrage.
+    // Builds the master bus + the noise buffer for a context; now = anchor instant.
     const graph = (ctx2, from) => {
       const out = ctx2.createGain();
       out.connect(ctx2.destination);
@@ -88,7 +88,7 @@
       else if (e.kind === 'drum') drum(X, at, e.name, e.vel);
       else fx(X, at, e);
     };
-    // Hors ligne : tout est planifié d'un coup (hors chemin temps réel).
+    // Offline: everything is scheduled at once (off the real-time path).
     const playInto = (ctx2, from) => {
       const { X, now } = graph(ctx2, from);
       for (const e of events) {
@@ -98,9 +98,9 @@
     };
     return {
       events,
-      // Temps réel : scheduler à fenêtre glissante ( LOOK s d'avance ).
-      // Planifier les ~1000 événements d'un coup crée des milliers de nœuds
-      // vivants : l'audio thread manque ses deadlines → grésillements aléatoires.
+      // Real-time: sliding-window scheduler (LOOK s ahead).
+      // Scheduling all ~1000 events at once creates thousands of live nodes:
+      // the audio thread misses its deadlines → random crackles.
       play(from) {
         this.stop();
         ctx = new AudioContext();
@@ -122,14 +122,14 @@
         sched = setInterval(tick, 200);
       },
       stop() { if (sched) { clearInterval(sched); sched = null; } if (ctx) { ctx.close(); ctx = null; } },
-      // Rend toute la partition hors ligne → Promise<AudioBuffer> (synthé identique,
-      // mais sans temps réel — sert à l'export).
+      // Renders the whole score offline → Promise<AudioBuffer> (same synth,
+      // but not real time — used by the export scripts).
       render() {
         const sr = 44100, octx = new OfflineAudioContext(2, Math.ceil(sr * (END + 0.6)), sr);
         playInto(octx, 0);
         return octx.startRendering();
       },
-      // Idem, encodé en WAV base64 — ce que consomment les scripts d'export.
+      // Same, encoded as base64 WAV — what the export scripts consume.
       async renderWav() {
         const b = await this.render();
         const nCh = b.numberOfChannels, len = b.length, bytes = 44 + len * nCh * 2;
@@ -153,7 +153,7 @@
     };
   }
 
-  // ---------- Briques de son ----------
+  // ---------- Sound building blocks ----------
   const panned = (X, pan) => { if (!pan) return X.out; const p = X.ctx.createStereoPanner(); p.pan.value = pan; p.connect(X.out); return p; };
 
   function tone(X, at, f, dur, vel, patch, pan = 0) {
@@ -226,7 +226,7 @@
       }
       case 'whoosh':
       case 'revswell': {
-        // bruit filtré dont le filtre balaie, et dont le volume monte puis redescend
+        // filtered noise whose filter sweeps and whose volume rises then falls back
         const n = noise(X, at, e.dur + 0.1, v, 'bandpass', 400, 1.2, e.pan);
         const rising = e.name === 'revswell' || e.into;
         n.flt.frequency.setValueAtTime(rising ? 300 : 2500, at);

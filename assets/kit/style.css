@@ -1,4 +1,4 @@
-/* ---------- Page et lecteur ---------- */
+/* ---------- Page and player ---------- */
 html, body { margin: 0; height: 100%; background: #1b1d1c; color: #eee; font-family: system-ui, sans-serif; overflow: hidden }
 #viewport { position: absolute; left: 0; right: 0; top: 0; bottom: 56px; display: flex; align-items: center; justify-content: center }
 #controls { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 18px; box-sizing: border-box }
@@ -6,29 +6,29 @@ html, body { margin: 0; height: 100%; background: #1b1d1c; color: #eee; font-fam
 #scrub { flex: 1 }
 #time { font-variant-numeric: tabular-nums; width: 70px; text-align: right }
 
-/* ---------- Le canvas : dimensionné par engine.js (défaut 1920×1080) ---------- */
-/* Polices vendues dans fonts/ — charte pi.dev, sous-ensemble latin (72 Ko les deux),
-   aucun chargement externe. Pour les tiennes : dépose les fichiers dans fonts/ et
-   change --sans/--display/--mono (les déclarer en @font-face ici). */
+/* ---------- The canvas: sized by engine.js (default 1920×1080) ---------- */
+/* Fonts vendored in fonts/ — pi.dev chart, latin subset (72 KB for both),
+   no external loading. For your own: drop the files into fonts/ and
+   change --sans/--display/--mono (declare them in @font-face here). */
 @font-face { font-family: 'Plantin Now'; font-style: normal; font-weight: 200 800; font-display: swap; src: url('fonts/PlantinNow.woff2') format('woff2'); }
 @font-face { font-family: 'Commit Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/CommitMono.woff2') format('woff2'); }
 
 #stage {
-  /* Palette : changer ces 4 couleurs recolore tout le film (placeholder — à toi).
-     Charte pi.dev (light) — 5ᵉ couleur libre pour les scènes : sage #A3A473. */
-  --ground: #EBE7E4;   /* fond — moonstone */
-  --main:   #4B607C;   /* couleur principale — tidal-blue */
-  --second: #252F3D;   /* encre du texte — evening-blue */
-  --accent: #B86B52;   /* touches d'accent — terracotta-light */
+  /* Palette: changing these 4 colors recolors the whole film (placeholder — yours).
+     pi.dev chart (light) — 5th color free for scenes: sage #A3A473. */
+  --ground: #EBE7E4;   /* background — moonstone */
+  --main:   #4B607C;   /* primary color — tidal-blue */
+  --second: #252F3D;   /* text ink — evening-blue */
+  --accent: #B86B52;   /* accent touches — terracotta-light */
 
-  /* Teintes dérivées (suivent automatiquement la palette) */
+  /* Derived shades (follow the palette automatically) */
   --paper: color-mix(in srgb, var(--ground) 60%, white);
   --rule:  color-mix(in srgb, var(--second) 14%, var(--ground));
   --soft:  color-mix(in srgb, var(--main) 14%, var(--ground));
   --ink2:  color-mix(in srgb, var(--second) 62%, var(--ground));
   --term:  color-mix(in srgb, var(--second) 92%, var(--main));
 
-  /* Polices */
+  /* Fonts */
   --sans: 'Plantin Now', Georgia, serif;
   --display: 'Plantin Now', Georgia, serif;
   --mono: 'Commit Mono', ui-monospace, monospace;
@@ -39,7 +39,7 @@ html, body { margin: 0; height: 100%; background: #1b1d1c; color: #eee; font-fam
 }
 .scene { position: absolute; inset: 0; overflow: hidden }
 
-/* ---------- Classes communes aux scènes ---------- */
+/* ---------- Classes shared by scenes ---------- */
 .ground { position: absolute; inset: 0; background: var(--ground) }
 .grid { position: absolute; inset: -200px; opacity: .55; background-size: 60px 60px;
   background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px) }
@@ -49,10 +49,10 @@ html, body { margin: 0; height: 100%; background: #1b1d1c; color: #eee; font-fam
 .sub { font-size: 36px; color: var(--ink2) }
 .tag { font-size: 26px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .12em }
 .mono { font-family: var(--mono) }
-.word { display: inline-block } /* mots découpés par TextFx */
-.char { display: inline-block } /* lettres découpées par TextFx.letters */
+.word { display: inline-block } /* words split by TextFx */
+.char { display: inline-block } /* letters split by TextFx.letters */
 
-/* Fenêtre d'outil (terminal, éditeur, navigateur…) */
+/* Tool window (terminal, editor, browser…) */
 .win { position: absolute; background: var(--paper); border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.14), 0 0 0 2px var(--rule) }
 .win-bar { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 20px; background: var(--soft); font-size: 22px; color: var(--ink2) }
 .win-bar i { width: 14px; height: 14px; border-radius: 50%; background: var(--rule) }

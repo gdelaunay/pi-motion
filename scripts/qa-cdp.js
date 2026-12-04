@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /*
- * QA d'un film via un Chrome headless dédié — zéro npm install, invisible.
- * Le navigateur de l'utilisateur n'est pas touché (profil vierge temporaire).
+ * QA for a film through a dedicated headless Chrome — zero npm install, invisible.
+ * The user's browser is never touched (throwaway blank profile).
  *
- *   node scripts/qa-cdp.js <dossier> [instants] [--stats] [--jpg]
- *     instants = "auto" (défaut : début/plan établi/fin de chaque scène + dernier plan)
- *                ou une liste explicite : "0.5 3 7.2"
+ *   node scripts/qa-cdp.js <dir> [instants] [--stats] [--jpg]
+ *     instants = "auto" (default: start / established shot / end of each scene + last frame)
+ *                or an explicit list: "0.5 3 7.2"
  *
- * Sortie : <dossier>/qa/*.png (ou .jpg) + film.errors + erreurs de console.
- * Exit code 1 si erreur. Les instants précédents sont purgés (qa/ repart à zéro).
- * --stats : en plus, stats texte par instant (luminance, couverture par couleur de
- *   la palette, détection de plan vide) — pour les modèles sans vision.
- * --jpg : JPEG (quality 85) au lieu de PNG — plus léger à lire en contexte.
- * Prérequis : Node ≥ 22 (WebSocket natif) + Chrome/Edge. ffmpeg non requis.
+ * Output: <dir>/qa/*.png (or .jpg) + film.errors + console errors.
+ * Exit code 1 on error. Previous instants are purged (qa/ starts from scratch).
+ * --stats: additionally, text stats per instant (luminance, coverage per palette
+ *   color, blank-frame detection) — for models without vision.
+ * --jpg: JPEG (quality 85) instead of PNG — lighter to read in context.
+ * Requirements: Node ≥ 22 (native WebSocket) + Chrome/Edge. ffmpeg not required.
  */
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -25,11 +25,10 @@ async function main() {
   const pos = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   const dir = path.resolve(pos[0] || '.');
   const arg = pos[1] || 'auto';
-  const entry = ['player.html', 'index.html'].find((f) => fs.existsSync(path.join(dir, f)));
-  if (!entry) throw new Error('pas de player.html ni index.html dans ' + dir);
-  const url = 'file:///' + path.join(dir, entry).replace(/\\/g, '/');
+  if (!fs.existsSync(path.join(dir, 'player.html'))) throw new Error('no player.html in ' + dir);
+  const url = 'file:///' + path.join(dir, 'player.html').replace(/\\/g, '/');
 
-  // --- Chrome/Edge : premier binaire trouvé (idem export-cdp.js) ---
+  // --- Chrome/Edge: first binary found (same as export-cdp.js) ---
   function findBrowser() {
     const exe = [];
     if (process.platform === 'win32') {
@@ -43,42 +42,42 @@ async function main() {
     } else {
       for (const b of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'])
         if (require('child_process').spawnSync('which', [b]).status === 0) return b;
-      throw new Error('aucun Chrome/Chromium/Edge dans le PATH — installer Chrome puis relancer');
+      throw new Error('no Chrome/Chromium/Edge in PATH — install Chrome and rerun');
     }
     const hit = exe.find((p) => fs.existsSync(p));
-    if (!hit) throw new Error('Chrome/Edge introuvable — installer Chrome puis relancer (chemins testés : ' + exe.join(' ; ') + ')');
+    if (!hit) throw new Error('Chrome/Edge not found — install Chrome and rerun (paths tried: ' + exe.join(' ; ') + ')');
     return hit;
   }
 
-  // --- Instance headless vierge ---
+  // --- Blank headless instance ---
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-qa-'));
   const chrome = spawn(findBrowser(), [
     '--headless=new',
-    '--disable-gpu', // idem export : capture rapide en rendu logiciel
+    '--disable-gpu', // same as export: fast capture through software rendering
     '--remote-debugging-port=0',
-    '--user-data-dir=' + userData, // profil vierge : JAMAIS celui de l'utilisateur
+    '--user-data-dir=' + userData, // blank profile: NEVER the user's
     '--no-first-run', '--no-default-browser-check', '--hide-scrollbars',
     'about:blank',
   ]);
   const port = await new Promise((ok, ko) => {
     let buf = '';
-    const to = setTimeout(() => ko(new Error('Chrome headless ne démarre pas : ' + buf.slice(-300))), 20000);
+    const to = setTimeout(() => ko(new Error('headless Chrome does not start: ' + buf.slice(-300))), 20000);
     chrome.stderr.on('data', (d) => {
       const m = (buf += d).match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//);
       if (m) { clearTimeout(to); ok(+m[1]); }
     });
-    chrome.on('exit', (c) => { clearTimeout(to); ko(new Error('Chrome headless est mort au lancement (code ' + c + ') : ' + buf.slice(-300))); });
+    chrome.on('exit', (c) => { clearTimeout(to); ko(new Error('headless Chrome died on launch (code ' + c + '): ' + buf.slice(-300))); });
   });
   const target = await (await fetch('http://127.0.0.1:' + port + '/json/new', { method: 'PUT' })).json();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = () => ko(new Error('connexion WebSocket CDP impossible')); });
+  await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = () => ko(new Error('cannot connect to the CDP WebSocket')); });
   let seq = 0; const pend = new Map();
   const consoleErrs = [];
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
     if (m.id && pend.has(m.id)) { const p = pend.get(m.id); pend.delete(m.id); m.error ? p.ko(new Error(m.error.message + ' — CDP ' + p.method)) : p.ok(m.result); return; }
-    // Erreurs de console/exceptions de la page (ex. SyntaxError au chargement d'une scène,
-    // invisible pour film.errors) — les interceptions du moteur sont filtrées plus bas.
+    // Page console errors/exceptions (e.g. a SyntaxError while loading a scene, invisible
+    // to film.errors) — engine interceptions are filtered out below.
     if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error')
       consoleErrs.push(m.params.args.map((a) => a.value ?? a.description ?? a.type).join(' '));
     if (m.method === 'Runtime.exceptionThrown')
@@ -88,7 +87,7 @@ async function main() {
 
   try {
     await call('Page.enable');
-    await call('Runtime.enable'); // console + exceptions de la page
+    await call('Runtime.enable'); // page console + exceptions
     await call('Page.navigate', { url });
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; i < 150; i++) {
@@ -97,9 +96,9 @@ async function main() {
       await sleep(100);
     }
     const chk = await call('Runtime.evaluate', { expression: 'document.body.dataset.ready === "1"', returnByValue: true });
-    if (chk.result.value !== true) throw new Error('le film ne s’initialise pas dans ' + dir + ' (' + entry + ') — ouvrir la page et lire sa console');
+    if (chk.result.value !== true) throw new Error('the film does not initialize in ' + dir + ' — open the page and read its console');
 
-    // Plein écran sans contrôles, à la taille du film
+    // Full frame without controls, at the film size
     await call('Runtime.evaluate', { expression: `const st = document.createElement('style');
       st.textContent = '#viewport{bottom:0!important}#controls{display:none}#stage{transform:none!important}html,body{overflow:hidden}';
       document.head.append(st);` });
@@ -111,20 +110,20 @@ async function main() {
     if (arg === 'auto') {
       times = [];
       for (const s of scenes) {
-        times.push(s.start + 0.05);                       // premier plan (transition en cours)
-        times.push(s.start + Math.min(0.8, s.dur * 0.5)); // transition passée
-        times.push(s.start + s.dur * 0.6);                // plan établi
-        times.push(s.start + s.dur - 0.05);              // fin de scène (chute, vidange)
+        times.push(s.start + 0.05);                       // first frame (transition running)
+        times.push(s.start + Math.min(0.8, s.dur * 0.5)); // transition over
+        times.push(s.start + s.dur * 0.6);                // established shot
+        times.push(s.start + s.dur - 0.05);              // end of scene (fall-out, drain)
       }
       times.push(END - 0.05);
       times = [...new Set(times.map((t) => +t.toFixed(2)))].sort((a, b) => a - b);
     } else {
       times = arg.split(/[\s,]+/).map(Number).filter((x) => !Number.isNaN(x));
     }
-    if (!times.length) throw new Error('aucun instant à rendre');
+    if (!times.length) throw new Error('no instant to render');
 
-    // Analyseur de pixels in-page : le PNG capturé revient en data: URL (aucun taint,
-    // aucun flag) et les stats remontent en texte — utilisable sans vision.
+    // In-page pixel analyzer: the captured PNG comes back as a data: URL (no taint,
+    // no flag) and the stats travel back as text — usable without vision.
     if (stats) {
       await call('Runtime.evaluate', { expression: `window.__pxStats = (b64) => new Promise((ok) => {
         const img = new Image();
@@ -160,10 +159,10 @@ async function main() {
       })` });
     }
 
-    // Rendre chaque instant → PNG (les erreurs de render partent dans film.errors)
+    // Render each instant → PNG (render errors land in film.errors)
     fs.mkdirSync(path.join(dir, 'qa'), { recursive: true });
     const qadir = path.join(dir, 'qa');
-    for (const f of fs.existsSync(qadir) ? fs.readdirSync(qadir) : []) // purge des passes précédentes
+    for (const f of fs.existsSync(qadir) ? fs.readdirSync(qadir) : []) // purge previous passes
       if (/\.(png|jpg)$/.test(f)) fs.unlinkSync(path.join(qadir, f));
     const rows = [];
     const sceneAt = (t) => scenes.find((s) => t >= s.start && t < s.start + s.dur) || scenes[scenes.length - 1];
@@ -176,32 +175,32 @@ async function main() {
         const r = await call('Runtime.evaluate', { expression: 'window.__pxStats(\'' + shot.data + '\')', awaitPromise: true, returnByValue: true });
         const s = JSON.parse(r.result.value);
         const sc = sceneAt(t), frac = sc ? (t - sc.start) / sc.dur : 1;
-        const dead = frac > 0.3 && s.ground > 99 && s.main + s.second + s.accent < 0.5; // fade-in légitime en début de scène
+        const dead = frac > 0.3 && s.ground > 99 && s.main + s.second + s.accent < 0.5; // a fade-in at scene start is legitimate
         rows.push(Object.assign({ t, scene: sc ? sc.id : '?', dead }, s));
       }
       process.stdout.write('\r✓ ' + (i + 1) + '/' + times.length);
     }
 
-    // Verdict : film.errors (init + render, dédupliqué par le moteur)
+    // Verdict: film.errors (init + render, deduplicated by the engine)
     const errs = JSON.parse((await call('Runtime.evaluate', { expression: 'JSON.stringify(film.errors || [])', returnByValue: true })).result.value);
     await ws.close();
-    console.log('\n' + times.length + ' instants → ' + path.join(dir, 'qa') + path.sep + '*' + (jpg ? '.jpg' : '.png') + ' (' + scenes.length + ' scènes, ' + END.toFixed(1) + ' s, ' + W + '×' + H + ')');
-    const pageErrs = [...new Set(consoleErrs)].filter((e) => !/^(init|render) \S+ : /.test(e)); // déjà dans film.errors
-    if (pageErrs.length) { console.error('CONSOLE :\n' + pageErrs.map((e) => '  ' + e).join('\n')); process.exitCode = 1; }
+    console.log('\n' + times.length + ' instants → ' + path.join(dir, 'qa') + path.sep + '*' + (jpg ? '.jpg' : '.png') + ' (' + scenes.length + ' scenes, ' + END.toFixed(1) + ' s, ' + W + '×' + H + ')');
+    const pageErrs = [...new Set(consoleErrs)].filter((e) => !/^(init|render) \S+ : /.test(e)); // already in film.errors
+    if (pageErrs.length) { console.error('CONSOLE:\n' + pageErrs.map((e) => '  ' + e).join('\n')); process.exitCode = 1; }
     if (stats) {
-      console.log('STATS  t  scène  lum  fond%  main%  second%  accent%  accent@(x,y)');
+      console.log('STATS  t  scene  lum  ground%  main%  second%  accent%  accent@(x,y)');
       for (const r of rows)
         console.log('  ' + r.t.toFixed(2).padStart(6) + '  ' + r.scene.padEnd(12) + '  ' + r.lum.toFixed(2) + '  ' +
           String(r.ground).padStart(5) + '  ' + String(r.main).padStart(5) + '  ' + String(r.second).padStart(5) + '  ' +
-          String(r.accent).padStart(5) + '  ' + (r.accentAt ? r.accentAt.join(',') : '—') + (r.dead ? '  ⚠ vide' : ''));
+          String(r.accent).padStart(5) + '  ' + (r.accentAt ? r.accentAt.join(',') : '—') + (r.dead ? '  ⚠ blank' : ''));
       const deads = rows.filter((r) => r.dead);
-      if (deads.length) console.log('⚠ quasi vide à vérifier (fondus/plans épurés = légitimes) : ' + deads.map((r) => r.scene + '@' + r.t + 's').join(', '));
+      if (deads.length) console.log('⚠ nearly blank, to check (fades/clean shots are legitimate): ' + deads.map((r) => r.scene + '@' + r.t + 's').join(', '));
     }
     if (errs.length) {
-      console.error('ERREURS :\n' + errs.map((e) => '  ' + e).join('\n'));
+      console.error('ERRORS:\n' + errs.map((e) => '  ' + e).join('\n'));
       process.exitCode = 1;
     } else {
-      console.log('film.errors : aucune erreur.');
+      console.log('film.errors: no errors.');
     }
   } finally {
     try { await ws.close(); } catch {}

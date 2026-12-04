@@ -1,18 +1,18 @@
 /*
- * Scaffold d'un nouveau film : copie le kit (assets/kit) vers <dossier> et crée
- * une scène squelette par nom passé en argument.
+ * Scaffolds a new film: copies the kit (assets/kit) into <dir> and creates one
+ * scene skeleton per name passed as an argument.
  *
- * Usage :   node new-film.js <dossier> <scène1> [scène2 ...] [--format 16:9|9:16|1:1|4:5]
- * Exemple : node new-film.js ../mon-film intro features outro --format 9:16
+ * Usage:   node new-film.js <dir> <scene1> [scene2 ...] [--format 16:9|9:16|1:1|4:5]
+ * Example: node new-film.js ../my-film intro features outro --format 9:16
  */
 const fs = require('fs');
 const path = require('path');
 
 const KIT = path.join(__dirname, '..', 'assets', 'kit');
 const FORMATS = {
-  '16:9': [1920, 1080], // paysage (défaut)
-  '9:16': [1080, 1920], // vertical (réseaux)
-  '1:1': [1080, 1080],  // carré
+  '16:9': [1920, 1080], // landscape (default)
+  '9:16': [1080, 1920], // vertical (social)
+  '1:1': [1080, 1080],  // square
   '4:5': [1080, 1350],  // portrait
 };
 let argv = process.argv.slice(2);
@@ -25,11 +25,11 @@ if (fi !== -1) {
 const [dir, ...sceneIds] = argv;
 
 if (!dir || !sceneIds.length || !FORMATS[fmt]) {
-  console.error('Usage : node new-film.js <dossier> <scène1> [scène2 ...] [--format 16:9|9:16|1:1|4:5]');
+  console.error('Usage: node new-film.js <dir> <scene1> [scene2 ...] [--format 16:9|9:16|1:1|4:5]');
   process.exit(1);
 }
 
-// 1. Le kit : noyau + lecteur + score minimal + fontes vendées
+// 1. The kit: core + player + minimal score + vendored fonts
 fs.mkdirSync(path.join(dir, 'scenes'), { recursive: true });
 fs.mkdirSync(path.join(dir, 'fonts'), { recursive: true });
 for (const f of fs.readdirSync(path.join(KIT, 'fonts')))
@@ -37,23 +37,23 @@ for (const f of fs.readdirSync(path.join(KIT, 'fonts')))
 for (const f of ['engine.js', 'audio.js', 'widgets.js', 'style.css', 'player.html', 'score.js'])
   fs.copyFileSync(path.join(KIT, f), path.join(dir, f));
 
-// 2. player.html : une balise <script> par scène
+// 2. player.html: one <script> tag per scene
 let html = fs.readFileSync(path.join(KIT, 'player.html'), 'utf8');
 html = html.replace('  <!--SCENES-->',
   sceneIds.map((id) => `  <script src="scenes/${id}.js"></script>`).join('\n'));
 fs.writeFileSync(path.join(dir, 'player.html'), html);
 
-// 3. film.js : le montage, une entrée par scène (durées par défaut : 5 s)
+// 3. film.js: the montage, one entry per scene (default durations: 5 s)
 const scenes = sceneIds.map((id) => `    { id: '${id}', dur: 5 },`).join('\n');
-const dim = fmt === '16:9' ? '' : `  width: ${FORMATS[fmt][0]}, height: ${FORMATS[fmt][1]}, // format ${fmt}
+const dim = fmt === '16:9' ? '' : `  width: ${FORMATS[fmt][0]}, height: ${FORMATS[fmt][1]}, // ${fmt} ratio
 `;
 const film = `/*
- * Le montage. Ordre des scènes, durée (secondes) et transition d'entrée.
- * Transitions : 'fade' | 'push' | 'wipe' | 'iris' (rien = coupe franche).
- * La musique se recale toute seule sur les débuts de scène (T.<scène> dans score.js).
+ * The montage. Scene order, duration (seconds) and entry transition.
+ * Transitions: 'fade' | 'push' | 'wipe' | 'iris' (nothing = hard cut).
+ * The music re-syncs itself on scene starts (T.<scene> in score.js).
  */
 Film.start({
-${dim}  transition: 0.6, // durée d'une transition, en secondes
+${dim}  transition: 0.6, // duration of a transition, in seconds
   scenes: [
 ${scenes}
   ],
@@ -61,11 +61,11 @@ ${scenes}
 `;
 fs.writeFileSync(path.join(dir, 'film.js'), film);
 
-// 4. Une scène squelette par nom (id remplacée dans le template)
+// 4. One scene skeleton per name (id replaced in the template)
 const tpl = fs.readFileSync(path.join(KIT, 'scenes', '_template.js'), 'utf8');
 for (const id of sceneIds)
   fs.writeFileSync(path.join(dir, 'scenes', `${id}.js`),
-    tpl.replace('nom-de-ma-scene', id));
+    tpl.replace('my-scene-name', id));
 
-console.log(`→ ${dir} — ${sceneIds.length} scène(s) : ${sceneIds.join(', ')}`);
-console.log(`  Ouvre ${path.join(dir, 'player.html')} (double-clic, aucun serveur).`);
+console.log(`→ ${dir} — ${sceneIds.length} scene(s): ${sceneIds.join(', ')}`);
+console.log(`  Open ${path.join(dir, 'player.html')} (double-click, no server).`);

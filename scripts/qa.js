@@ -1,13 +1,13 @@
 /*
- * QA d'un film : rend des instants clés en PNG et rapporte les erreurs console.
- * Fallback quand aucun browser harness n'est disponible.
- * Prérequis (idem export-mp4.js) : Node, `npm i playwright` + `npx playwright install chromium`.
+ * QA for a film: renders key instants to PNG and reports console errors.
+ * Fallback when no browser harness is available.
+ * Requirements (same as export-mp4.js): Node, `npm i playwright` + `npx playwright install chromium`.
  *
- * Usage :   node qa.js [dossier=. ] [instants]
- *   instants = "auto" (défaut : début + milieu de chaque scène, fins de transition, dernier plan)
- *              ou une liste explicite : "0.5 3 7.2"
+ * Usage:   node qa.js [dir=.] [instants]
+ *   instants = "auto" (default: start + middle of each scene, transition ends, last frame)
+ *              or an explicit list: "0.5 3 7.2"
  *
- * Sortie :  <dossier>/qa/*.png + résumé. Exit code 1 si erreurs console ou de page.
+ * Output:  <dir>/qa/*.png + summary. Exit code 1 on console or page errors.
  */
 const path = require('path');
 const fs = require('fs');
@@ -23,9 +23,8 @@ const fs = require('fs');
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   page.on('pageerror', (e) => errors.push('page: ' + e.message));
 
-  const entry = ['player.html', 'index.html'].find((f) => fs.existsSync(path.join(dir, f)));
-  if (!entry) throw new Error('pas de player.html ni index.html dans ' + dir);
-  await page.goto('file://' + path.join(dir, entry));
+  if (!fs.existsSync(path.join(dir, 'player.html'))) throw new Error('no player.html in ' + dir);
+  await page.goto('file://' + path.join(dir, 'player.html'));
   await page.waitForSelector('body[data-ready="1"]');
   await page.addStyleTag({ content: '#viewport{bottom:0!important} #controls{display:none} #stage{transform:none!important}' });
   const { END, scenes, W, H } = await page.evaluate(() => ({ END: film.END, scenes: film.scenes, W: film.W, H: film.H }));
@@ -35,9 +34,9 @@ const fs = require('fs');
   if (arg === 'auto') {
     times = [];
     for (const s of scenes) {
-      times.push(s.start + 0.05);                       // premier plan de la scène
-      times.push(s.start + Math.min(0.8, s.dur * 0.5)); // transition passée
-      times.push(s.start + s.dur * 0.6);                // plan établi
+      times.push(s.start + 0.05);                       // first frame of the scene
+      times.push(s.start + Math.min(0.8, s.dur * 0.5)); // transition over
+      times.push(s.start + s.dur * 0.6);                // established shot
     }
     times.push(END - 0.05);
     times = [...new Set(times.map((t) => +t.toFixed(2)))].sort((a, b) => a - b);
@@ -55,10 +54,10 @@ const fs = require('fs');
   for (const e of filmErrors) errors.push('film: ' + e);
   await browser.close();
 
-  console.log(`\n${times.length} instants rendus → ${path.join(dir, 'qa')}${path.sep}*.png`);
+  console.log(`\n${times.length} instants rendered → ${path.join(dir, 'qa')}${path.sep}*.png`);
   if (errors.length) {
-    console.error('ERREURS :\n' + errors.map((e) => '  ' + e).join('\n'));
+    console.error('ERRORS:\n' + errors.map((e) => '  ' + e).join('\n'));
     process.exit(1);
   }
-  console.log('Aucune erreur console.');
+  console.log('No console errors.');
 })();

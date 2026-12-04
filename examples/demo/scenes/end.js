@@ -1,4 +1,4 @@
-// Scène 6 — Le résultat (3,5 s) : les quatre étapes en ligne, puis la phrase de fin.
+// Scene 6 — The result (3.5 s): the four steps in a row, then the closing line.
 (() => {
   const { seg, eo, eio, TextFx } = kit;
 
@@ -18,7 +18,7 @@
       this.arrows.forEach((a, i) => { a.style.transform = 'scaleX(' + eio(seg(t, -0.1 + i * 0.25, 0.3 + i * 0.25)).toFixed(3) + ')'; });
       TextFx.fadeFromRight(this.line, t, 0.6);
       this.sub.style.opacity = eo(seg(t, 1.6, 2.1));
-      this.steps[3].style.scale = String(1 + 0.015 * Math.sin(t * 2.1)); // la dernière étape « respire »
+      this.steps[3].style.scale = String(1 + 0.015 * Math.sin(t * 2.1)); // the last step “breathes”
     },
   });
 })();

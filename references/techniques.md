@@ -1,89 +1,89 @@
-# Catalogue de techniques
+# Technique catalog
 
-Niveau d'ambition par scène, du prouvé au faisable. Le code des techniques prouvées vit dans
-`examples/demo/scenes/` (surtout `lab.js`, « la boîte à outils »).
+Ambition level per scene, from proven to feasible. The code of the proven techniques lives in
+`examples/demo/scenes/` (especially `lab.js`, "the toolbox").
 
-## Couvert par la démo (à copier/adapter directement)
+## Covered by the demo (copy/adapt directly)
 
-Entrées « glisse et se pose » (`ui.enter`), dépasse-puis-revient (`eob`), texte mot à mot
-(`TextFx`), frappe clavier (`typist`), compteur (`count`), balle qui rebondit, trait qui se
-dessine, morphing cercle→carré→fleur, barres/anneaux, confettis, carte qui se retourne en 3D,
-écrasement/étirement avec traînée, parallaxe, zoom caméra, 4 transitions (`fade`, `push`,
-`wipe`, `iris`), musique + bruitages calés sur l'image.
+"Slides in and settles" entrances (`ui.enter`), overshoot-then-settle (`eob`), word-by-word text
+(`TextFx`), keyboard typing (`typist`), counter (`count`), bouncing ball, self-drawing line,
+circle→square→flower morphing, bars/rings, confetti, card flipping in 3D,
+squash/stretch with a trail, parallax, camera zoom, 4 transitions (`fade`, `push`,
+`wipe`, `iris`), music + sound effects synced to the image.
 
-## Faisable en plus (niveau produit fini)
+## Additionally feasible (finished-product level)
 
-- **Illustration** : vraies scènes SVG (paysages, machines en coupe) avec lumière/ombres/textures ;
-  styles au choix (papier découpé, gouache, blueprint, pixel art, lino).
-- **Caméra** : travellings, plan-séquence continu, couches de profondeur à vitesses différentes.
-- **Transformations** : morphing continu d'une forme en une autre, objet qui en devient un autre sans coupure.
-- **Mouvements vivants** : anticipation, rebond et stabilisation, écrasement à l'impact,
-  trajectoires en arc, flou sur les objets rapides.
-- **Boucles d'effets** : fumée, pluie, feuilles, nuées d'oiseaux, particules, eau.
-- **Typo animée** : texte qui se divise, devient l'objet qu'il nomme, soulignés dessinés main.
-- **Data** : chiffres, graphiques qui se construisent, jauges, cartes avec trajets.
-- **Interface simulée** : curseur qui clique, menus, saisie, zoom sur le détail.
-- **2,5D** : cartes retournées, perspective CSS, profondeur simulée.
+- **Illustration**: real SVG scenes (landscapes, cutaway machines) with light/shadows/textures;
+  any style (paper cut-out, gouache, blueprint, pixel art, linocut).
+- **Camera**: tracking shots, one continuous take, depth layers at different speeds.
+- **Transformations**: continuous morphing of one shape into another, an object becoming another without a cut.
+- **Living motion**: anticipation, bounce and settle, squash on impact,
+  arcing trajectories, motion blur on fast objects.
+- **Effect loops**: smoke, rain, leaves, flocks of birds, particles, water.
+- **Animated type**: text that splits, becomes the object it names, hand-drawn underlines.
+- **Data**: numbers, charts that build themselves, gauges, maps with routes.
+- **Simulated interface**: cursor clicking, menus, typing, zoom into the detail.
+- **2.5D**: flipped cards, CSS perspective, simulated depth.
 
-## Faibles (à éviter ou à maquiller)
+## Weak spots (avoid or fake)
 
-Vraie 3D, photoréalisme, acting de personnage en gros plan, images/vidéo générées par IA,
-voix off. Pas d'images piquées sur le web (droits) : les visuels sont produits en code (SVG,
-captures du produit, matplotlib en option) ou fournis par le client.
+True 3D, photorealism, character acting in close-up, AI-generated images/video,
+voice-over. No images taken from the web (rights): visuals are produced in code (SVG,
+product captures, optional matplotlib) or supplied by the client.
 
-## Idiomes rapides
+## Quick idioms
 
 ```js
-// Entrée posée
+// Settled entrance
 ui.enter(el, t, 0.2, 80);
-// Dépasse puis revient (carte, modale)
+// Overshoots then settles (card, modal)
 const p = eob(seg(t, 0.2, 1.1));
-// Particules/poussière déterministes
-const r = rng(i + 1); // positions fixes ; clignotement : eo((t * 0.8 + i * 0.37) % 1)
-// Le fond ne tient jamais en place
+// Deterministic particles/dust
+const r = rng(i + 1); // fixed positions; flicker: eo((t * 0.8 + i * 0.37) % 1)
+// The background never holds still
 ui.drift(grid, t);
 ```
 
-## Pièges connus
+## Known pitfalls
 
-Constatés en pratique ; chacun coûte une scène muette ou des heures de débogage.
+Observed in practice; each one costs a blank scene or hours of debugging.
 
-- **Scène vide = scène plantée.** Le moteur intercepte les erreurs de scène
-  (`engine.js` : try/catch + console.error par image) pour ne pas tuer la lecture.
-  Le moteur enregistre chaque interception dans `film.errors` (une entrée par
-  scène×phase×message) : une scène blanche a généralement planté à la première ligne
-  de son `render()` — lire `film.errors` ou la console.
-- **Destructurer tout ce qui est utilisé** depuis `kit` (`seg`, `eo`, `eio`, `eob`,
-  `lerp`, `clamp`, `clamp01`, `rng`, `TextFx`, `typist`, `count`…). Un helper
-  non déstructuré = `ReferenceError` intercepté = scène morte silencieuse.
-- **Fichier partagé** (`shared.js`…) : déclarer son `<script>` dans `player.html`.
-  `pack.js` n'inline que les scripts déclarés — un fichier omis sortira du
-  standalone ou de l'export.
-- **Plusieurs racines dans un seul `h()`** : tout est enveloppé dans un `<div>`
-  automatiquement (la position des enfants absolus est inchangée, le `<div>` n'a
-  pas de style). Historiquement `h()` ne gardait que le premier élément et jetait
-  le reste en silence — symptôme typique : `render X : Cannot read properties of
-  null (reading 'style')` sur toutes les scènes d'un coup.
-- **SVG : dégradé partagé entre formes** → `gradientUnits="userSpaceOnUse"`,
-  sinon le dégradé redémarre par forme (liserés visibles aux jointures).
-- **Empilement** : une brume, un voile ou une vignette placé après le sujet
-  l'efface. Donner un `z-index` au sujet, ou placer l'effet avant lui.
-- **Coût par image** : éviter `filter: blur()` sur des dizaines d'éléments en
-  1920×1080 — l'export rend en logiciel (`--disable-gpu`) et paie chaque frame.
-  Préférer des `radial-gradient` pré-adoucis, un grain généré une fois sur
-  `<canvas>`, et animer `transform`/`opacity`.
-- **Niveau audio** : viser un pic autour de 0,7 après montage. Mesurer avec
-  `node scripts/peak.js <dossier>` (rend la partition hors ligne et sort le pic).
-  `S.master({gain})` s'exprime en **dB** (défaut 0) : pour un pic mesuré `p`, régler
-  `S.master({ gain: 20 * Math.log10(0.7 / p) })` (négatif si trop fort).
-- **Canvas 2D (matière)** : le kit est DOM/SVG ; un `<canvas>` plein cadre par scène
-  reste la bonne réponse pour de la matière organique (herbe, poussière, encre).
-  Pièges constatés : un `fillStyle` invalide (`'rgb(NaN,NaN,NaN)'` d'un `mix()` qui ne
-  mâche que du hex) est **silencieux** — le canvas garde la couleur précédente, sans
-  erreur ; `globalAlpha` doit être réinitialisé après usage ; un
-  `createRadialGradient` par frame coûte cher en rendu logiciel (pré-générer si
-  possible) ; un `transform` CSS sur un canvas pleine trame rééchantillonne
-  1920×1080 par image — déplacer la caméra dans le dessin (`ctx.setTransform`), pas
-  le DOM ; `init()` s'exécute avant `fit()` → les `getBoundingClientRect()` sont en
-  pixels stage ; un calque d'étalonnage (grain/vignette) posé sur `#stage` tient —
-  le moteur ne remet que les zIndex des calques `.scene` (1|2).
+- **Blank scene = crashed scene.** The engine catches scene errors
+  (`engine.js`: try/catch + console.error per frame) so playback never dies.
+  Every catch is recorded in `film.errors` (one entry per
+  scene×phase×message): a white scene usually crashed on the first line
+  of its `render()` — read `film.errors` or the console.
+- **Destructure everything you use** from `kit` (`seg`, `eo`, `eio`, `eob`,
+  `lerp`, `clamp`, `clamp01`, `rng`, `TextFx`, `typist`, `count`…). A helper
+  that is not destructured = caught `ReferenceError` = silent dead scene.
+- **Shared file** (a helpers file, `widgets.js`…): declare its `<script>` in `player.html`.
+  `pack.js` only inlines declared scripts — an omitted file will be missing from the
+  standalone or the export.
+- **Several roots in a single `h()`**: everything is wrapped in a `<div>`
+  automatically (absolutely positioned children are unaffected, the `<div>` has
+  no style). Historically `h()` kept only the first element and dropped
+  the rest silently — typical symptom: `render X : Cannot read properties of
+  null (reading 'style')` on every scene at once.
+- **SVG: gradient shared between shapes** → `gradientUnits="userSpaceOnUse"`,
+  otherwise the gradient restarts per shape (visible seams at the joints).
+- **Stacking**: a haze, veil or vignette placed after the subject
+  erases it. Give the subject a `z-index`, or place the effect before it.
+- **Cost per frame**: avoid `filter: blur()` on dozens of elements at
+  1920×1080 — the export renders in software (`--disable-gpu`) and pays for every frame.
+  Prefer pre-softened `radial-gradient`, a grain generated once on
+  `<canvas>`, and animate `transform`/`opacity`.
+- **Audio level**: aim for a peak around 0.7 after the montage. Measure with
+  `node scripts/peak.js <dir>` (renders the score offline and prints the peak).
+  `S.master({gain})` is expressed in **dB** (default 0): for a measured peak `p`, set
+  `S.master({ gain: 20 * Math.log10(0.7 / p) })` (negative when too loud).
+- **2D canvas (material)**: the kit is DOM/SVG; a full-frame `<canvas>` per scene
+  remains the right answer for organic material (grass, dust, ink).
+  Observed pitfalls: an invalid `fillStyle` (`'rgb(NaN,NaN,NaN)'` from a `mix()` that only
+  chews hex) is **silent** — the canvas keeps the previous color, without an
+  error; `globalAlpha` must be reset after use; one
+  `createRadialGradient` per frame is expensive in software rendering (pre-generate when
+  possible); a CSS `transform` on a full-frame canvas resamples
+  1920×1080 every frame — move the camera inside the drawing (`ctx.setTransform`), not
+  the DOM; `init()` runs before `fit()` → `getBoundingClientRect()` values are in
+  stage pixels; a grading layer (grain/vignette) placed on `#stage` survives —
+  the engine only resets the zIndex of `.scene` layers (1|2).

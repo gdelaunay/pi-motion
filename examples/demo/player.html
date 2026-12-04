@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Démo Claude — animation</title>
+  <title>Démo — animation</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -17,21 +17,21 @@
     <button id="sound" title="Son">🔇</button>
   </div>
 
-  <!-- 1. Le moteur (horloge, scènes, transitions, utilitaires) -->
-  <script src="engine.js"></script>
-  <script src="audio.js"></script>
-  <!-- 2. Les dessins partagés entre scènes -->
-  <script src="shared.js"></script>
-  <!-- 3. Les scènes, une par fichier -->
+  <!-- 1. The kit's engine (the demo keeps no copy of it) -->
+  <script src="../../assets/kit/engine.js"></script>
+  <script src="../../assets/kit/audio.js"></script>
+  <!-- 2. The kit's widgets (windows, entrances, background drift) -->
+  <script src="../../assets/kit/widgets.js"></script>
+  <!-- 3. The scenes, one per file -->
   <script src="scenes/open.js"></script>
   <script src="scenes/refs.js"></script>
   <script src="scenes/repo.js"></script>
   <script src="scenes/serve.js"></script>
   <script src="scenes/lab.js"></script>
   <script src="scenes/end.js"></script>
-  <!-- 4. La musique et les bruitages -->
+  <!-- 4. The music and sound effects -->
   <script src="score.js"></script>
-  <!-- 5. Le montage : ordre, durées, transitions. C'est ici qu'on retime le film. -->
+  <!-- 5. The montage: order, durations, transitions. This is where you retime the film. -->
   <script src="film.js"></script>
 </body>
 </html>

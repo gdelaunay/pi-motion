@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /*
- * Mesure le niveau audio d'un film : rend la partition hors ligne (renderWav,
- * synthé identique au player) et sort pic + RMS + le gain S.master à appliquer
- * pour viser un pic ≈ 0,7 (voir references/techniques.md, « Niveau audio »).
+ * Measures a film's audio level: renders the score offline (renderWav, same synth as the
+ * player) and prints peak + RMS + the S.master gain to apply for a peak ≈ 0.7
+ * (see references/techniques.md, "Audio level").
  *
- *   node scripts/peak.js <dossier>
+ *   node scripts/peak.js <dir>
  *
- * Exit code 1 si le film n'a pas de musique (score.js absent/muet).
- * Prérequis : Node ≥ 22 (WebSocket natif) + Chrome/Edge.
+ * Exit code 1 when the film has no music (score.js missing/silent).
+ * Requirements: Node ≥ 22 (native WebSocket) + Chrome/Edge.
  */
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -16,11 +16,10 @@ const os = require('os');
 
 async function main() {
   const dir = path.resolve(process.argv[2] || '.');
-  const entry = ['player.html', 'index.html'].find((f) => fs.existsSync(path.join(dir, f)));
-  if (!entry) throw new Error('pas de player.html ni index.html dans ' + dir);
-  const url = 'file:///' + path.join(dir, entry).replace(/\\/g, '/');
+  if (!fs.existsSync(path.join(dir, 'player.html'))) throw new Error('no player.html in ' + dir);
+  const url = 'file:///' + path.join(dir, 'player.html').replace(/\\/g, '/');
 
-  // --- Chrome/Edge : premier binaire trouvé (idem qa-cdp.js) ---
+  // --- Chrome/Edge: first binary found (same as qa-cdp.js) ---
   function findBrowser() {
     const exe = [];
     if (process.platform === 'win32') {
@@ -34,14 +33,14 @@ async function main() {
     } else {
       for (const b of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'])
         if (require('child_process').spawnSync('which', [b]).status === 0) return b;
-      throw new Error('aucun Chrome/Chromium/Edge dans le PATH — installer Chrome puis relancer');
+      throw new Error('no Chrome/Chromium/Edge in PATH — install Chrome and rerun');
     }
     const hit = exe.find((p) => fs.existsSync(p));
-    if (!hit) throw new Error('Chrome/Edge introuvable — installer Chrome puis relancer (chemins testés : ' + exe.join(' ; ') + ')');
+    if (!hit) throw new Error('Chrome/Edge not found — install Chrome and rerun (paths tried: ' + exe.join(' ; ') + ')');
     return hit;
   }
 
-  // --- Instance headless vierge (idem qa-cdp.js) ---
+  // --- Blank headless instance (same as qa-cdp.js) ---
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-peak-'));
   const chrome = spawn(findBrowser(), [
     '--headless=new', '--disable-gpu', '--remote-debugging-port=0',
@@ -50,16 +49,16 @@ async function main() {
   ]);
   const port = await new Promise((ok, ko) => {
     let buf = '';
-    const to = setTimeout(() => ko(new Error('Chrome headless ne démarre pas : ' + buf.slice(-300))), 20000);
+    const to = setTimeout(() => ko(new Error('headless Chrome does not start: ' + buf.slice(-300))), 20000);
     chrome.stderr.on('data', (d) => {
       const m = (buf += d).match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//);
       if (m) { clearTimeout(to); ok(+m[1]); }
     });
-    chrome.on('exit', (c) => { clearTimeout(to); ko(new Error('Chrome headless est mort au lancement (code ' + c + ') : ' + buf.slice(-300))); });
+    chrome.on('exit', (c) => { clearTimeout(to); ko(new Error('headless Chrome died on launch (code ' + c + '): ' + buf.slice(-300))); });
   });
   const target = await (await fetch('http://127.0.0.1:' + port + '/json/new', { method: 'PUT' })).json();
   const ws = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = () => ko(new Error('connexion WebSocket CDP impossible')); });
+  await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = () => ko(new Error('cannot connect to the CDP WebSocket')); });
   let seq = 0; const pend = new Map();
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
@@ -77,12 +76,12 @@ async function main() {
       await sleep(100);
     }
 
-    // Rendu hors ligne de la partition entière + mesure pic/RMS, dans la page.
+    // Offline render of the whole score + peak/RMS measurement, inside the page.
     const r = await call('Runtime.evaluate', {
       awaitPromise: true, returnByValue: true,
       expression: `(async () => {
         if (!film.audio) return 'no-audio';
-        const buf = await film.audio.render(); // AudioBuffer brut (OfflineAudioContext)
+        const buf = await film.audio.render(); // raw AudioBuffer (OfflineAudioContext)
         let peak = 0, sum = 0, n = 0;
         for (let c = 0; c < buf.numberOfChannels; c++) {
           const d = buf.getChannelData(c);
@@ -92,15 +91,15 @@ async function main() {
       })()`,
     });
     if (r.result.value === 'no-audio') {
-      console.log('aucune musique (pas de score.js exploitable) — rien à mesurer.');
+      console.log('no music (no usable score.js) — nothing to measure.');
       process.exitCode = 1;
     } else {
       const { peak, rms, dur } = JSON.parse(r.result.value);
-      console.log('partition : ' + dur.toFixed(1) + ' s — pic ' + peak.toFixed(4) + ' · rms ' + rms.toFixed(4));
+      console.log('score: ' + dur.toFixed(1) + ' s — peak ' + peak.toFixed(4) + ' · rms ' + rms.toFixed(4));
       if (peak > 0) {
         const gain = 20 * Math.log10(0.7 / peak);
-        console.log((peak > 0.7 ? 'trop fort' : peak < 0.35 ? 'faible (vérifier les vel/master avant de compenser en dB)' : 'dans la cible') +
-          ' → S.master({ gain: ' + (gain >= 0 ? '+' : '') + gain.toFixed(1) + ' }) vise un pic ≈ 0,7');
+        console.log((peak > 0.7 ? 'too loud' : peak < 0.35 ? 'low (check vel/master before compensating in dB)' : 'on target') +
+          ' → S.master({ gain: ' + (gain >= 0 ? '+' : '') + gain.toFixed(1) + ' }) targets a peak ≈ 0.7');
       }
     }
     await ws.close();

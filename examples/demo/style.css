@@ -1,5 +1,5 @@
-/* ---------- Page et lecteur ---------- */
-/* Polices vendues dans fonts/ — look d'origine de la démo, sans requête externe */
+/* ---------- Page and player ---------- */
+/* Fonts vendored in fonts/ — the demo's original look, no external request */
 @font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('fonts/Inter.woff2') format('woff2'); }
 @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('fonts/InterTight.woff2') format('woff2'); }
 @font-face { font-family: 'DM Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/DMMono.woff2') format('woff2'); }
@@ -11,22 +11,22 @@ html, body { margin: 0; height: 100%; background: #1b1d1c; color: #eee; font-fam
 #scrub { flex: 1 }
 #time { font-variant-numeric: tabular-nums; width: 70px; text-align: right }
 
-/* ---------- La scène : 1920×1080, mise à l'échelle par engine.js ---------- */
+/* ---------- The stage: 1920×1080, scaled by engine.js ---------- */
 #stage {
-  /* Palette : changer ces 4 couleurs recolore tout le film */
-  --ground: #F4F1EA;   /* fond */
-  --main:   #2F5D50;   /* couleur principale */
-  --second: #1E2421;   /* encre du texte */
-  --accent: #E07A3F;   /* touches d'accent */
+  /* Palette: changing these 4 colors recolors the whole film */
+  --ground: #F4F1EA;   /* background */
+  --main:   #2F5D50;   /* primary color */
+  --second: #1E2421;   /* text ink */
+  --accent: #E07A3F;   /* accent touches */
 
-  /* Teintes dérivées (suivent automatiquement la palette) */
+  /* Derived shades (follow the palette automatically) */
   --paper: color-mix(in srgb, var(--ground) 60%, white);
   --rule:  color-mix(in srgb, var(--second) 14%, var(--ground));
   --soft:  color-mix(in srgb, var(--main) 14%, var(--ground));
   --ink2:  color-mix(in srgb, var(--second) 62%, var(--ground));
   --term:  color-mix(in srgb, var(--second) 92%, var(--main));
 
-  /* Polices */
+  /* Fonts */
   --sans: 'Inter', system-ui, sans-serif;
   --display: 'Inter Tight', 'Inter', system-ui, sans-serif;
   --mono: 'DM Mono', ui-monospace, monospace;
@@ -37,7 +37,7 @@ html, body { margin: 0; height: 100%; background: #1b1d1c; color: #eee; font-fam
 }
 .scene { position: absolute; inset: 0; overflow: hidden }
 
-/* ---------- Classes communes aux scènes ---------- */
+/* ---------- Classes shared by scenes ---------- */
 .ground { position: absolute; inset: 0; background: var(--ground) }
 .grid { position: absolute; inset: -200px; opacity: .55; background-size: 60px 60px;
   background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px) }
@@ -47,10 +47,10 @@ html, body { margin: 0; height: 100%; background: #1b1d1c; color: #eee; font-fam
 .sub { font-size: 36px; color: var(--ink2) }
 .tag { font-size: 26px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .12em }
 .mono { font-family: var(--mono) }
-.word { display: inline-block } /* mots découpés par TextFx */
-.char { display: inline-block } /* lettres découpées par TextFx.letters */
+.word { display: inline-block } /* words split by TextFx */
+.char { display: inline-block } /* letters split by TextFx.letters */
 
-/* Fenêtre d'outil (terminal, éditeur, navigateur…) */
+/* Tool window (terminal, editor, browser…) */
 .win { position: absolute; background: var(--paper); border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.14), 0 0 0 2px var(--rule) }
 .win-bar { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 20px; background: var(--soft); font-size: 22px; color: var(--ink2) }
 .win-bar i { width: 14px; height: 14px; border-radius: 50%; background: var(--rule) }

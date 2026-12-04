@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 /*
- * Export vidéo (mp4 / gif / alpha) via un Chrome headless DÉDIÉ — zéro npm install.
- * L'instance a un profil vierge temporaire : le Chrome de l'utilisateur n'est pas
- * touché, rien ne passe au premier plan, et l'instance est tuée + effacée à la fin.
+ * Video export (mp4 / gif / alpha) through a DEDICATED headless Chrome — zero npm install.
+ * The instance has a throwaway blank profile: the user's Chrome is never touched,
+ * nothing comes to the foreground, and the instance is killed + wiped at the end.
  *
- *   node scripts/export-cdp.js <dossier> [fps=30] [sortie] [format=mp4]
- *   format : "mp4" (défaut, avec son) | "gif" (réseaux/mail, muet, 15 fps max)
- *          | "alpha" (MOV ProRes 4444 + alpha, pour poser en overlay — muet,
- *            fond retiré : les scènes ne posent pas de .ground)
+ *   node scripts/export-cdp.js <dir> [fps=30] [output] [format=mp4]
+ *   format: "mp4" (default, with sound) | "gif" (social/mail, silent, 15 fps max)
+ *         | "alpha" (MOV ProRes 4444 + alpha, to lay over other footage — silent,
+ *           background removed: scenes must not paint a .ground)
  *
- * Prérequis : Node ≥ 22 (WebSocket natif), Chrome ou Edge, ffmpeg sur le PATH.
- * Le film doit être autoportant (player.html + kit). Le son : score.js rendu hors
- * ligne par le moteur (audio.js ≥ renderWav) → mux ffmpeg.
+ * Requirements: Node ≥ 22 (native WebSocket), Chrome or Edge, ffmpeg on PATH.
+ * The film must be self-contained (player.html + kit). Sound: score.js rendered offline
+ * by the engine (audio.js ≥ renderWav) → ffmpeg mux.
  */
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
@@ -22,19 +22,18 @@ async function main() {
 const dir = path.resolve(process.argv[2] || '.');
 const fps = +(process.argv[3] || 30);
 const format = process.argv[5] || 'mp4';
-if (!['mp4', 'gif', 'alpha'].includes(format)) throw new Error('format inconnu : ' + format + ' (mp4 | gif | alpha)');
+if (!['mp4', 'gif', 'alpha'].includes(format)) throw new Error('unknown format: ' + format + ' (mp4 | gif | alpha)');
 const outFile = path.resolve(process.argv[4] || ('film.' + (format === 'alpha' ? 'mov' : format)));
 const FFMPEG = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
-// Échouer tout de suite, avec la marche à suivre, si ffmpeg est absent
+// Fail immediately, with the fix, when ffmpeg is missing
 const probe = spawnSync(FFMPEG, ['-version'], { stdio: 'ignore' });
 if (probe.error || probe.status !== 0)
-  throw new Error("ffmpeg introuvable sur le PATH. Installation : Windows `winget install Gyan.FFmpeg`, macOS `brew install ffmpeg`, Debian/Ubuntu `sudo apt install ffmpeg` — puis relancer l'export.");
+  throw new Error("ffmpeg not found on PATH. Install: Windows `winget install Gyan.FFmpeg`, macOS `brew install ffmpeg`, Debian/Ubuntu `sudo apt install ffmpeg` — then rerun the export.");
 
-const entry = ['player.html', 'index.html'].find((f) => fs.existsSync(path.join(dir, f)));
-if (!entry) throw new Error('pas de player.html ni index.html dans ' + dir);
-const url = 'file:///' + path.join(dir, entry).replace(/\\/g, '/');
+if (!fs.existsSync(path.join(dir, 'player.html'))) throw new Error('no player.html in ' + dir);
+const url = 'file:///' + path.join(dir, 'player.html').replace(/\\/g, '/');
 
-// --- Chrome/Edge : premier binaire trouvé ---
+// --- Chrome/Edge: first binary found ---
 function findBrowser() {
   const exe = [];
   if (process.platform === 'win32') {
@@ -48,43 +47,43 @@ function findBrowser() {
   } else {
     for (const b of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'])
       if (spawnSync('which', [b]).status === 0) return b;
-    throw new Error('aucun Chrome/Chromium/Edge dans le PATH — installer Chrome puis relancer');
+    throw new Error('no Chrome/Chromium/Edge in PATH — install Chrome and rerun');
   }
   const hit = exe.find((p) => fs.existsSync(p));
-  if (!hit) throw new Error('Chrome/Edge introuvable — installer Chrome puis relancer (chemins testés : ' + exe.join(' ; ') + ')');
+  if (!hit) throw new Error('Chrome/Edge not found — install Chrome and rerun (paths tried: ' + exe.join(' ; ') + ')');
   return hit;
 }
 
-// --- Instance headless vierge, port aléatoire, protégée du profil utilisateur ---
+// --- Blank headless instance, random port, kept away from the user profile ---
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-chrome-'));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-export-'));
 const vid = path.join(tmp, 'video.mp4');
 const wav = path.join(tmp, 'audio.wav');
 const chrome = spawn(findBrowser(), [
   '--headless=new',
-  '--disable-gpu', // capture PNG ~15× plus rapide : le readback GPU est le vrai bottleneck
-  '--remote-debugging-port=0', // port choisi par Chrome, lu sur stderr
-  '--user-data-dir=' + userData, // profil vierge : JAMAIS celui de l'utilisateur
+  '--disable-gpu', // PNG capture ~15× faster: the GPU readback is the real bottleneck
+  '--remote-debugging-port=0', // port chosen by Chrome, read from stderr
+  '--user-data-dir=' + userData, // blank profile: NEVER the user's
   '--no-first-run', '--no-default-browser-check', '--hide-scrollbars',
   'about:blank',
 ]);
 
-// --- Point d'entrée CDP : attendre la ligne "DevTools listening on ws://…" ---
+// --- CDP entry point: wait for the "DevTools listening on ws://…" line ---
 const port = await new Promise((ok, ko) => {
   let buf = '';
-  const to = setTimeout(() => ko(new Error('Chrome headless ne démarre pas : ' + buf.slice(-300))), 20000);
+  const to = setTimeout(() => ko(new Error('headless Chrome does not start: ' + buf.slice(-300))), 20000);
   chrome.stderr.on('data', (d) => {
     buf += d;
     const m = buf.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//);
     if (m) { clearTimeout(to); ok(+m[1]); }
   });
-  chrome.on('exit', (c) => { clearTimeout(to); ko(new Error('Chrome headless est mort au lancement (code ' + c + ') : ' + buf.slice(-300))); });
+  chrome.on('exit', (c) => { clearTimeout(to); ko(new Error('headless Chrome died on launch (code ' + c + '): ' + buf.slice(-300))); });
 });
 
-// --- Onglet sur le film, puis client CDP sur son WebSocket ---
+// --- Tab on the film, then a CDP client on its WebSocket ---
 const target = await (await fetch('http://127.0.0.1:' + port + '/json/new', { method: 'PUT' })).json();
 const ws = new WebSocket(target.webSocketDebuggerUrl);
-await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = () => ko(new Error('connexion WebSocket CDP impossible')); });
+await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = () => ko(new Error('cannot connect to the CDP WebSocket')); });
 let seq = 0; const pend = new Map();
 ws.onmessage = (ev) => {
   const m = JSON.parse(ev.data);
@@ -97,7 +96,7 @@ try {
   await call('Page.navigate', { url });
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  // Plein écran sans contrôles, fond transparent pour l'alpha
+  // Full frame without controls, transparent background for alpha
   await call('Runtime.evaluate', { expression: `const st = document.createElement('style');
     st.textContent = '#viewport{bottom:0!important}#controls{display:none}#stage{transform:none!important}html,body{overflow:hidden}'
       + (${JSON.stringify(format)} === 'alpha' ? 'html,body,#viewport,#stage,.ground{background:transparent!important}' : '');
@@ -108,14 +107,14 @@ try {
     await sleep(100);
   }
   const chk = await call('Runtime.evaluate', { expression: 'document.body.dataset.ready === "1"', returnByValue: true });
-  if (chk.result.value !== true) throw new Error('le film ne s’initialise pas dans ' + dir + ' (' + entry + ') — ouvrir la page et lire sa console');
+  if (chk.result.value !== true) throw new Error('the film does not initialize in ' + dir + ' — open the page and read its console');
   const meta = await call('Runtime.evaluate', { expression: 'JSON.stringify({ END: film.END, W: film.W, H: film.H })', returnByValue: true });
   const { END, W, H } = JSON.parse(meta.result.value);
   await call('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
 
-  // --- Vidéo : film.render(t) image par image → ffmpeg ---
+  // --- Video: film.render(t) frame by frame → ffmpeg ---
   const vcodec = format === 'alpha'
-    ? ['-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le'] // alpha préservée (overlay)
+    ? ['-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le'] // alpha preserved (overlay)
     : ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18'];
   const ff = spawn(FFMPEG, ['-y', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-', ...vcodec, vid],
     { stdio: ['pipe', 'inherit', 'inherit'] });
@@ -125,15 +124,15 @@ try {
     await call('Runtime.evaluate', { expression: 'film.render(' + (i / fps) + ')' });
     const shot = await call('Page.captureScreenshot', { format: 'png', omitBackground: format === 'alpha' });
     const buf = Buffer.from(shot.data, 'base64');
-    if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r)); // PNG 1080p : laisser respirer ffmpeg
-    if (i % 15 === 0) process.stdout.write(`\rcapture ${i + 1}/${frames} (${(((Date.now() - t0) / 1000) / Math.max(1, i)).toFixed(1)} s/image)`);
+    if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r)); // 1080p PNGs: let ffmpeg breathe
+    if (i % 15 === 0) process.stdout.write(`\rcapture ${i + 1}/${frames} (${(((Date.now() - t0) / 1000) / Math.max(1, i)).toFixed(1)} s/frame)`);
   }
   ff.stdin.end();
   const vcode = await new Promise((r) => ff.on('close', r));
-  if (vcode !== 0) throw new Error('encodage vidéo échoué (code ' + vcode + ')');
+  if (vcode !== 0) throw new Error('video encoding failed (code ' + vcode + ')');
   const captureS = ((Date.now() - t0) / 1000).toFixed(0);
 
-  // --- Son (mp4 seulement) : partition rendue hors ligne → WAV, pendant que la page vit ---
+  // --- Sound (mp4 only): score rendered offline → WAV, while the page is alive ---
   let hasAudio = false;
   if (format === 'mp4') {
     const w = await call('Runtime.evaluate', { expression: `(async () => {
@@ -144,30 +143,30 @@ try {
   }
   await ws.close();
 
-  // --- GIF : palette depuis la vidéo intermédiaire (muet par nature) ---
+  // --- GIF: palette from the intermediate video (silent by nature) ---
   if (format === 'gif') {
     const g = spawn(FFMPEG, ['-y', '-i', vid,
       '-vf', 'fps=' + Math.min(fps, 15) + ',split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse', outFile], { stdio: 'inherit' });
     const gcode = await new Promise((r) => g.on('close', r));
-    if (gcode !== 0) throw new Error('conversion GIF échouée (code ' + gcode + ')');
+    if (gcode !== 0) throw new Error('GIF conversion failed (code ' + gcode + ')');
   } else {
     const mux = spawn(FFMPEG, hasAudio
       ? ['-y', '-i', vid, '-i', wav, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', outFile]
       : ['-y', '-i', vid, '-c:v', 'copy', outFile], { stdio: 'inherit' });
     const code = await new Promise((r) => mux.on('close', r));
-    if (code !== 0) throw new Error('ffmpeg mux a échoué (code ' + code + ')');
+    if (code !== 0) throw new Error('ffmpeg mux failed (code ' + code + ')');
   }
 
-  const note = format === 'gif' ? ' — GIF muet à ' + Math.min(fps, 15) + ' fps'
-    : hasAudio ? ' — avec le son' : format === 'alpha' ? ' — overlay alpha (muet par design)' : ' — muet (pas de score ou moteur sans render)';
-  console.log('\n→ ' + outFile + ' — ' + END.toFixed(1) + ' s à ' + fps + ' fps' + note
-    + ' — ' + (fs.statSync(outFile).size / 1e6).toFixed(1) + ' Mo'
-    + ' — capture ' + captureS + ' s (' + frames + ' images)');
+  const note = format === 'gif' ? ' — silent GIF at ' + Math.min(fps, 15) + ' fps'
+    : hasAudio ? ' — with sound' : format === 'alpha' ? ' — alpha overlay (silent by design)' : ' — silent (no score, or engine without render)';
+  console.log('\n→ ' + outFile + ' — ' + END.toFixed(1) + ' s at ' + fps + ' fps' + note
+    + ' — ' + (fs.statSync(outFile).size / 1e6).toFixed(1) + ' MB'
+    + ' — capture ' + captureS + ' s (' + frames + ' frames)');
 } finally {
   try { await ws.close(); } catch {}
   chrome.kill();
   await new Promise((r) => chrome.on('exit', r));
-  // Chrome peut garder le profil une fraction de seconde après son exit : réessayer
+  // Chrome may hold the profile for a fraction of a second after exiting: retry
   fs.rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }

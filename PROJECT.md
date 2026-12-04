@@ -19,9 +19,8 @@ musique, QA automatique, export).
 | `assets/kit/` | Le moteur copié dans chaque film : `engine.js`, `audio.js`, `widgets.js`, `style.css`, templates (`player.html`, `score.js`, `scenes/_template.js`) |
 | `scripts/` | `new-film.js` (scaffold), `qa-cdp.js` (QA via Chrome headless dédié), `qa.js` (QA fallback Playwright), `pack.js` (standalone.html), `export-cdp.js` (MP4/GIF/MOV via Chrome headless dédié, avec son), `export-mp4.js` (fallback Playwright) |
 | `references/` | `api.md` (doc d'authoring), `techniques.md` (catalogue) |
-| `examples/starter/` | Film starter complet (2 scènes), tel que produit par le scaffold |
-| `examples/demo/` | **La démo originale, copie complète et autonome** — 6 scènes, le meilleur référentiel de ce que le moteur sait faire |
-| `README.md` | Doc du dépôt + démarrage rapide sans pi |
+| `examples/demo/` | **La démo originale, complète et autonome** — 6 scènes, le meilleur référentiel de ce que le moteur sait faire. Charge le kit depuis `assets/kit/` : elle n'en garde **aucune copie**. |
+| `README.md` / `README.fr.md` | Doc du dépôt (anglais par défaut) + démarrage rapide sans pi |
 
 ## Architecture du concept (à la Motion/Remotion)
 
@@ -38,6 +37,14 @@ musique synthétisée calée sur la timeline (`T.<scène>` se recale seule).
   pas protégeables, seul le code l'est.
 - **Nom : pi-motion.** Le nom de travail « MotionKit » était déjà pris
   (motionkit.io, motionkitui.com) — renommé avant publication.
+- **Un seul moteur versionné.** `assets/kit/` est la seule copie de `engine.js`/`audio.js` du
+  dépôt : `examples/starter/` (sortie de scaffold commitée) et les copies de la démo ont été
+  supprimées — la démo pointe vers `assets/kit/`. L'historique avait déjà montré le coût de
+  ces copies (propagation manuelle à chaque modif du moteur ; la démo est devenue inexportable
+  faute de synchro). Un artefact généré ne se versionne pas : `new-film.js` le reproduit.
+- **Langue : anglais.** Skill (`SKILL.md`, `references/`, kit, scripts, README) en anglais,
+  README français en `README.fr.md`. L'historique du projet (`PROJECT.md`) et le texte affiché
+  dans le film de démo restent en français.
 - **Export : headless dédié.** Vidéo via un Chrome/Edge `--headless=new` jetable (profil
   vierge temporaire : le Chrome de l'utilisateur n'est jamais touché, rien au premier plan),
   piloté en CDP brut sur le WebSocket natif de Node (≥ 22) : zéro dépendance npm, **son
@@ -74,9 +81,11 @@ musique synthétisée calée sur la timeline (`T.<scène>` se recale seule).
 
 ## Roadmap
 
-1. ✅ Noyau extrait + starter fonctionnel + démo importée + capacités documentées
+1. ✅ Noyau extrait + scaffold fonctionnel + démo importée + capacités documentées
 2. ✅ `scripts/pack.js` — export `standalone.html` (concat + inline ; minify via esbuild si dispo)
 3. ✅ Skill : `SKILL.md` (workflow : explorer → storyboard → scènes → musique → QA à 3 niveaux →
    export) + kit en `assets/` + scripts (`new-film.js`, `qa.js` fallback sans harness)
-4. ⬜ (optionnel) package pi pour publication (`pi install`), license MIT
+4. ✅ Licence MIT + doc bilingue (`README.md` anglais, `README.fr.md`) + nettoyage : un seul
+   moteur versionné, plus de sortie de scaffold dans le dépôt
+5. ⬜ (optionnel) package pi pour publication (`pi install`)
 

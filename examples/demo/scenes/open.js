@@ -1,4 +1,4 @@
-// Scène 1 — Le pitch (3,5 s) : titre + quatre pastilles qui arrivent une à une.
+// Scene 1 — The pitch (3.5 s): title + four chips arriving one by one.
 (() => {
   const { seg, eo, TextFx } = kit;
 
@@ -21,9 +21,9 @@
     render(t) {
       ui.drift(this.grid, t);
       this.tag.style.opacity = eo(seg(t, -0.5, 0));
-      TextFx.fadeFromRight(this.title, t, -0.5);          // le titre arrive mot par mot
+      TextFx.fadeFromRight(this.title, t, -0.5);          // the title arrives word by word
       this.sub.style.opacity = eo(seg(t, 0.7, 1.2));
-      this.chips.forEach((c, i) => ui.enter(c, t, 0.9 + i * 0.3, 40)); // une pastille toutes les 0,3 s
+      this.chips.forEach((c, i) => ui.enter(c, t, 0.9 + i * 0.3, 40)); // one chip every 0.3 s
     },
   });
 })();
