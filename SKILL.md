@@ -35,6 +35,8 @@ Tous les chemins ci-dessous sont relatifs à ce dossier du skill.
    - aléatoire uniquement via `rng(seed)` ;
    - durées dans `film.js`, jamais en dur dans les scènes.
 5. **Musique** (`score.js`) : caler sur `T.<scène>`, bruitages sur l'action (`S.fx('pop', T.intro + 1.4)`).
+   Niveau : viser un pic ≈ 0,7 — mesurer avec `node scripts/peak.js <dossier>`, puis
+   `S.master({ gain: 20·log10(0.7/pic) })` (dB).
 6. **QA en boucle** — quatre niveaux, dans l'ordre de préférence :
    - **`node scripts/qa-cdp.js <dossier>`** (le meilleur) : Chrome headless dédié,
      **invisible** (profil vierge temporaire — le navigateur de l'utilisateur n'est

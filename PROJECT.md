@@ -18,7 +18,7 @@ musique, QA automatique, export).
 | `SKILL.md` | Instructions du skill — le workflow complet (explorer → storyboard → scènes → musique → QA → export) |
 | `assets/kit/` | Le moteur copié dans chaque film : `engine.js`, `audio.js`, `widgets.js`, `style.css`, templates (`player.html`, `score.js`, `scenes/_template.js`) |
 | `scripts/` | `new-film.js` (scaffold), `qa-cdp.js` (QA via Chrome headless dédié), `qa.js` (QA fallback Playwright), `pack.js` (standalone.html), `export-cdp.js` (MP4/GIF/MOV via Chrome headless dédié, avec son), `export-mp4.js` (fallback Playwright) |
-| `references/` | `api.md` (doc d'authoring), `techniques.md` (catalogue), `claude-motion-capacites.md` (capacités d'origine) |
+| `references/` | `api.md` (doc d'authoring), `techniques.md` (catalogue) |
 | `examples/starter/` | Film starter complet (2 scènes), tel que produit par le scaffold |
 | `examples/demo/` | **La démo originale, copie complète et autonome** — 6 scènes, le meilleur référentiel de ce que le moteur sait faire |
 | `README.md` | Doc du dépôt + démarrage rapide sans pi |

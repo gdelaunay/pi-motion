@@ -31,7 +31,10 @@ Contrat :
 
 - `init(kit)` — construit le DOM **une seule fois** (`kit.stage` = le calque de la scène).
   Mémorise les éléments avec `Object.assign(this, {...})`.
-- `render(t)` — appelé à chaque image ; recalcule tout depuis `t` seul.
+- `render(t, kit)` — appelé à chaque image avec le kit **de la scène** (`kit.stage` =
+  son calque) ; recalcule tout depuis `t` seul. Attention : le `kit` global n'expose
+  pas `stage` — dans `render`, les éléments se relisent depuis `this`/`kit.stage`, pas
+  depuis `kit`.
   Interdit : timers, transitions CSS, état qui s'accumule entre images.
 
 ### API du kit (dans les scènes : `const { seg, eo, ... } = kit;`)
@@ -46,6 +49,7 @@ Contrat :
 | `typist(texte, t0, cps)` | effet de frappe → `.count(t)` = nb de caractères visibles, `.end` = fin de frappe |
 | `count(el, t, t0, t1, {from})` | anime un nombre écrit dans le HTML (« +12 480 », « 72 % ») jusqu'à sa valeur finale |
 | `TextFx.fadeFromRight(el, t, t0, {stagger, dur, dx})` | les mots arrivent un par un depuis la droite |
+| `TextFx.letters(el)` | découpe un texte en `<span class="char">` et les renvoie — l'animation des lettres (arrachées, dispersées…) reste à la scène, depuis `t` seul |
 | `ui.win(cls, titre, x, y, w, h, body)` | une fenêtre d'outil (barre à 3 points + contenu) |
 | `ui.enter(el, t, t0, dy)` | entrée « glisse et se pose » avec léger dépassement |
 | `ui.drift(el, t)` | lente dérive de la grille de fond (rien n'est jamais figé) |
@@ -58,6 +62,17 @@ Constantes : `kit.W` et `kit.H` = canvas du film (défaut 1920×1080, suit `widt
 recolorent tout le film ; les teintes dérivées (`--paper`, `--rule`, `--soft`, `--ink2`, `--term`) suivent.
 Polices : changer `--sans`, `--display`, `--mono`.
 
+## Classes CSS fournies par le kit (style.css)
+
+| Classe | Rôle |
+|---|---|
+| `.ground` | fond plein d'une scène (`inset: 0`) |
+| `.grid` | grille de fond (dérive avec `ui.drift`) |
+| `.words` | bloc de texte absolu en colonne (children sans marge) |
+| `.line` / `.sub` / `.tag` / `.mono` | titre display / sous-texte / label accent / police mono |
+| `.word` / `.char` | spans découpés par `TextFx.fadeFromRight` / `TextFx.letters` (`inline-block`) |
+| `.win`, `.win-bar`, `.win-body` | fenêtre d'outil (avec `ui.win`) |
+
 ## Montage (film.js)
 
 ```js
@@ -69,6 +84,11 @@ Film.start({
   ],
 });
 ```
+
+Transitions paramétrables par scène — objet au lieu du nom :
+`{ kind: 'push', dir: -1 }` (vient de gauche), `{ kind: 'wipe', dir: -1 }` (se referme
+vers la gauche), `{ kind: 'iris', at: [30, 60], dur: 1.2 }` (s'ouvre sur un point, durée propre).
+`dur` par transition ; sinon `transition` global s'applique.
 
 Formats prêts au scaffold : `new-film.js … --format 16:9` (défaut), `9:16`, `1:1`, `4:5`.
 Un film = un ratio : un film vertical se scénarise verticalement dès le storyboard, il ne se « convertit » pas. Les scripts d'export/QA lisent la taille sur `film.W` / `film.H`.
@@ -95,6 +115,23 @@ kit.score((S, T) => {
 ```
 
 `vel` = vélocité 0–127. Tout est synthétisé dans le navigateur, aucun fichier audio.
+
+À savoir, mesuré dans `audio.js` :
+
+- **Grille** : 1 caractère de `pattern`/`drums` = **½ temps** (croche) ; `X` accentué
+  (×1,25), `o` doux (×0,5), `.` silence. Pour du 16ᵉ/32ᵉ, appeler `S.drum` en boucle
+  avec `S.beat(n)`.
+- **`S.tempo(bpm, { t0 })`** : `t0` = instant (secondes, souvent `T.<scène>` moins un
+  nombre de temps) qui ancre le beat 0 — la grille est décalée, pas le tempo.
+- **Patches** : deux familles. Soutenus (`pad`, `bass`) respectent `dur`/`beats` avec
+  release ; percutatifs (`marimba`, `ep`, `vibes`, `glock`, `pluck`, `keys`) **ignorent
+  `dur`** — leur décroissance est celle de l'instrument.
+- **`freq()`/notes** : format `'A1'`–`'G#9'` seulement, pas de transposition incluse —
+  pour transposer, écrire un helper `tr(note, demiTons)` dans `score.js`.
+- **`S.fx`** : `pitch` en **demi-tons** ; `into: true` inverse le whoosh (montée, culmine à `t+dur`) ; `revswell` est un whoosh montant calé pour culminer à `t`.
+
+**Niveau** : viser un pic ≈ 0,7, mesuré avec `node scripts/peak.js <dossier>`, puis
+`S.master({ gain: 20 * Math.log10(0.7 / pic) })`.
 
 ## Règles d'or
 

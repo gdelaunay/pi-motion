@@ -72,6 +72,18 @@ Constatés en pratique ; chacun coûte une scène muette ou des heures de débog
   1920×1080 — l'export rend en logiciel (`--disable-gpu`) et paie chaque frame.
   Préférer des `radial-gradient` pré-adoucis, un grain généré une fois sur
   `<canvas>`, et animer `transform`/`opacity`.
-- **Niveau audio** : viser un pic autour de 0,7 après montage. `S.master({gain})`
-  s'exprime en **dB** (défaut 0) : pour un pic mesuré `p`, régler
+- **Niveau audio** : viser un pic autour de 0,7 après montage. Mesurer avec
+  `node scripts/peak.js <dossier>` (rend la partition hors ligne et sort le pic).
+  `S.master({gain})` s'exprime en **dB** (défaut 0) : pour un pic mesuré `p`, régler
   `S.master({ gain: 20 * Math.log10(0.7 / p) })` (négatif si trop fort).
+- **Canvas 2D (matière)** : le kit est DOM/SVG ; un `<canvas>` plein cadre par scène
+  reste la bonne réponse pour de la matière organique (herbe, poussière, encre).
+  Pièges constatés : un `fillStyle` invalide (`'rgb(NaN,NaN,NaN)'` d'un `mix()` qui ne
+  mâche que du hex) est **silencieux** — le canvas garde la couleur précédente, sans
+  erreur ; `globalAlpha` doit être réinitialisé après usage ; un
+  `createRadialGradient` par frame coûte cher en rendu logiciel (pré-générer si
+  possible) ; un `transform` CSS sur un canvas pleine trame rééchantillonne
+  1920×1080 par image — déplacer la caméra dans le dessin (`ctx.setTransform`), pas
+  le DOM ; `init()` s'exécute avant `fit()` → les `getBoundingClientRect()` sont en
+  pixels stage ; un calque d'étalonnage (grain/vignette) posé sur `#stage` tient —
+  le moteur ne remet que les zIndex des calques `.scene` (1|2).
