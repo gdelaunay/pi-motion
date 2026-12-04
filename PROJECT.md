@@ -17,7 +17,7 @@ musique, QA automatique, export).
 |---|---|
 | `SKILL.md` | Instructions du skill — le workflow complet (explorer → storyboard → scènes → musique → QA → export) |
 | `assets/kit/` | Le moteur copié dans chaque film : `engine.js`, `audio.js`, `widgets.js`, `style.css`, templates (`player.html`, `score.js`, `scenes/_template.js`) |
-| `scripts/` | `new-film.js` (scaffold), `qa.js` (QA sans harness), `pack.js` (standalone.html), `export-cdp.js` (MP4 via harness, avec son), `export-mp4.js` (MP4 via Playwright, fallback) |
+| `scripts/` | `new-film.js` (scaffold), `qa.js` (QA sans harness), `pack.js` (standalone.html), `export-cdp.js` (MP4/GIF/MOV via Chrome headless dédié, avec son), `export-mp4.js` (fallback Playwright) |
 | `references/` | `api.md` (doc d'authoring), `techniques.md` (catalogue), `claude-motion-capacites.md` (capacités d'origine) |
 | `examples/starter/` | Film starter complet (2 scènes), tel que produit par le scaffold |
 | `examples/demo/` | **La démo originale, copie complète et autonome** — 6 scènes, le meilleur référentiel de ce que le moteur sait faire |
@@ -38,11 +38,13 @@ musique synthétisée calée sur la timeline (`T.<scène>` se recale seule).
   pas protégeables, seul le code l'est.
 - **Nom : pi-motion.** Le nom de travail « MotionKit » était déjà pris
   (motionkit.io, motionkitui.com) — renommé avant publication.
-- **Export : le harness d'abord.** Vidéo via CDP direct (`scripts/export-cdp.js` sous
-  `browser_run_script`) : zéro dépendance npm, **son inclus** (partition rendue hors ligne
-  via OfflineAudioContext, encodée en WAV par `audio.js renderWav()` → mux ffmpeg).
-  Playwright (`export-mp4.js`) garde le fallback, avec le même son (partagé via `renderWav`) ;
-  non testé en local (Playwright absent) — le chemin CDP couvre la même logique prouvée.
+- **Export : headless dédié.** Vidéo via un Chrome/Edge `--headless=new` jetable (profil
+  vierge temporaire : le Chrome de l'utilisateur n'est jamais touché, rien au premier plan),
+  piloté en CDP brut sur le WebSocket natif de Node (≥ 22) : zéro dépendance npm, **son
+  inclus** (partition rendue hors ligne via OfflineAudioContext, WAV par `audio.js
+  renderWav()` → mux ffmpeg). `--disable-gpu` : le readback GPU était le bottleneck
+  (870 → 60 ms par image 1080p, ×14) — 30 s de film ≈ 1 min de capture. Playwright
+  (`export-mp4.js`) garde le fallback si aucun Chrome/Edge local ; non testé en local.
 - **Formats : un film = un ratio.** `width`/`height` déclarés dans film.js (défaut 1920×1080),
   presets au scaffold (`new-film.js --format 9:16|1:1|4:5`), export/QA lisent `film.W/H`.
   Pas de conversion automatique — un film vertical se scénarise verticalement.
@@ -56,7 +58,7 @@ musique synthétisée calée sur la timeline (`T.<scène>` se recale seule).
   Une extension ne se justifierait que pour une commande interactive `/motion:export`
   ou une publication au gallery pi.
 - **Dépendances externes : aucune pi-package requise** (harness déjà installé).
-  Binaires locaux à la demande : ffmpeg (vidéo), Node+Playwright (export MP4),
+  Binaires locaux à la demande : ffmpeg + Chrome/Edge (vidéo), Playwright (fallback export),
   ImageMagick / Python+matplotlib (optionnels).
 
 ## Points forts vs Claude Motion (ses limites annoncées)

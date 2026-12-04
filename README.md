@@ -18,9 +18,10 @@ node scripts/qa.js ../mon-film                              # rend les instants 
 node scripts/export-mp4.js ../mon-film 30 film.mp4          # MP4 (Playwright + ffmpeg)
 ```
 
-Sous pi avec le browser harness : l'export passe par CDP directement, **avec le son** —
-`browser_run_script` sur `scripts/export-cdp.js`, params `{ dir, fps, out }`. Aucun npm
-install requis (voir `SKILL.md`).
+Export vidéo : `node scripts/export-cdp.js <dossier> [fps] [sortie] [format]` — lance un
+Chrome headless dédié (profil vierge temporaire : rien ne s'affiche, le Chrome de
+l'utilisateur n'est pas touché), **avec le son** en mp4. Zéro npm install :
+Node ≥ 22 + Chrome/Edge + ffmpeg.
 
 Ou simplement ouvrir `examples/starter/player.html` (double-clic) pour voir le starter tourner.
 
@@ -30,7 +31,7 @@ Ou simplement ouvrir `examples/starter/player.html` (double-clic) pour voir le s
 |---|---|
 | `SKILL.md` | Instructions du skill (workflow) |
 | `assets/kit/` | Le moteur copié dans chaque film : `engine.js`, `audio.js`, `widgets.js`, `style.css`, templates |
-| `scripts/` | `new-film.js` (scaffold), `qa.js` (QA sans harness), `pack.js` (standalone.html), `export-mp4.js` (MP4) |
+| `scripts/` | `new-film.js` (scaffold), `qa.js` (QA sans harness), `pack.js` (standalone.html), `export-cdp.js` (vidéo via Chrome headless dédié), `export-mp4.js` (fallback Playwright) |
 | `references/` | `api.md` (doc d'authoring), `techniques.md` (catalogue d'ambition), `claude-motion-capacites.md` (provenance) |
 | `examples/starter/` | Film starter complet (2 scènes), tel que produit par le scaffold |
 | `examples/demo/` | Démo 6 scènes — le référentiel de ce que le moteur sait faire |

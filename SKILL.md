@@ -49,14 +49,15 @@ Tous les chemins ci-dessous sont relatifs à ce dossier du skill.
 7. **Livraison** — selon la demande :
    - un seul fichier : `node scripts/pack.js <dossier> [sortie.html]` — tout inline
      (JS minifié si esbuild dispo, sinon brut) ;
-   - vidéo : **export-cdp.js** via le harness — `browser_run_script` sur
-     `scripts/export-cdp.js` avec params `{ dir, fps, out, format }`. Zéro npm install,
-     ffmpeg requis. Formats : `mp4` (défaut, **avec le son**), `gif` (réseaux/mail),
-     `alpha` (MOV ProRes 4444 transparent, pour poser en overlay — les scènes ne posent
-     pas de `.ground`). La fenêtre Chrome passe devant pendant l'export (Chrome ne peint
-     pas un onglet caché) ;
-   - sans harness : `node scripts/export-mp4.js <dossier> [fps] [sortie] [format]` —
-     Node + Playwright + ffmpeg, mêmes formats, avec le son en mp4 ;
+   - vidéo : `node scripts/export-cdp.js <dossier> [fps] [sortie] [format]` — Chrome
+     headless **dédié et invisible** (profil vierge temporaire : le Chrome de
+     l'utilisateur n'est pas touché, rien ne passe au premier plan). Zéro npm install
+     (Node ≥ 22 + Chrome/Edge + ffmpeg). Formats : `mp4` (défaut, **avec le son**),
+     `gif` (réseaux/mail), `alpha` (MOV ProRes 4444 transparent, pour poser en overlay
+     — les scènes ne posent pas de `.ground`). Ordre de grandeur : ~1 min de capture
+     pour 30 s de film en 1080p ;
+   - sans Chrome/Edge installé : `node scripts/export-mp4.js <dossier> [fps] [sortie]
+     [format]` — Playwright + ffmpeg, mêmes formats, avec le son en mp4 ;
    - le dossier entier : `player.html` suffit, itérable à la main.
 
 ## Limites assumées
