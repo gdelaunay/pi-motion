@@ -13,8 +13,8 @@
       Object.assign(this, { grid: q('.end-grid'), steps: qa('.end-step'), arrows: qa('.end-arrow'), line: q('.end-line'), sub: q('.end-sub') });
     },
     render(t) {
-      W.drift(this.grid, t);
-      this.steps.forEach((s, i) => W.enter(s, t, -0.4 + i * 0.25, 50));
+      ui.drift(this.grid, t);
+      this.steps.forEach((s, i) => ui.enter(s, t, -0.4 + i * 0.25, 50));
       this.arrows.forEach((a, i) => { a.style.transform = 'scaleX(' + eio(seg(t, -0.1 + i * 0.25, 0.3 + i * 0.25)).toFixed(3) + ')'; });
       TextFx.fadeFromRight(this.line, t, 0.6);
       this.sub.style.opacity = eo(seg(t, 1.6, 2.1));

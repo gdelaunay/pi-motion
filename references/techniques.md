@@ -5,7 +5,7 @@ Niveau d'ambition par scène, du prouvé au faisable. Le code des techniques pro
 
 ## Couvert par la démo (à copier/adapter directement)
 
-Entrées « glisse et se pose » (`W.enter`), dépasse-puis-revient (`eob`), texte mot à mot
+Entrées « glisse et se pose » (`ui.enter`), dépasse-puis-revient (`eob`), texte mot à mot
 (`TextFx`), frappe clavier (`typist`), compteur (`count`), balle qui rebondit, trait qui se
 dessine, morphing cercle→carré→fleur, barres/anneaux, confettis, carte qui se retourne en 3D,
 écrasement/étirement avec traînée, parallaxe, zoom caméra, 4 transitions (`fade`, `push`,
@@ -35,11 +35,11 @@ captures du produit, matplotlib en option) ou fournis par le client.
 
 ```js
 // Entrée posée
-W.enter(el, t, 0.2, 80);
+ui.enter(el, t, 0.2, 80);
 // Dépasse puis revient (carte, modale)
 const p = eob(seg(t, 0.2, 1.1));
 // Particules/poussière déterministes
 const r = rng(i + 1); // positions fixes ; clignotement : eo((t * 0.8 + i * 0.37) % 1)
 // Le fond ne tient jamais en place
-W.drift(grid, t);
+ui.drift(grid, t);
 ```

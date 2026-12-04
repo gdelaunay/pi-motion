@@ -19,11 +19,11 @@
       this.chips = [...kit.stage.querySelectorAll('.open-chip')];
     },
     render(t) {
-      W.drift(this.grid, t);
+      ui.drift(this.grid, t);
       this.tag.style.opacity = eo(seg(t, -0.5, 0));
       TextFx.fadeFromRight(this.title, t, -0.5);          // le titre arrive mot par mot
       this.sub.style.opacity = eo(seg(t, 0.7, 1.2));
-      this.chips.forEach((c, i) => W.enter(c, t, 0.9 + i * 0.3, 40)); // une pastille toutes les 0,3 s
+      this.chips.forEach((c, i) => ui.enter(c, t, 0.9 + i * 0.3, 40)); // une pastille toutes les 0,3 s
     },
   });
 })();

@@ -81,9 +81,9 @@
       const z = 1 - 0.12 * zd + 0.01 * Math.sin(t * 1.1), cx = 960 + pos * X;
       this.world.style.transform = 'translate(960px,540px) scale(' + z.toFixed(4) + ') translate(' + (-cx).toFixed(1) + 'px,-540px)';
       this.far.style.transform = 'translateX(' + (-pos * X * 0.35).toFixed(1) + 'px)';
-      W.drift(this.grid, t);
+      ui.drift(this.grid, t);
       TextFx.fadeFromRight(this.head, t, -0.5);
-      this.labels.forEach((el, i) => W.enter(el, t, i * D - 0.4, 30));
+      this.labels.forEach((el, i) => ui.enter(el, t, i * D - 0.4, 30));
       const L = (i) => t - i * D; // temps local du poste i
 
       // ----- 0. Tracé -----

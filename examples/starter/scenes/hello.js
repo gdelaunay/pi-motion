@@ -24,7 +24,7 @@
       kit.stage.append(kit.h(
         '<div class="ground">' +
         '<div class="grid bg"></div>' + dots +
-        W.win('term', 'terminal — pi-motion', 140, 120, 720, 380, term) +
+        ui.win('term', 'terminal — pi-motion', 140, 120, 720, 380, term) +
         '<div class="card" style="position:absolute;left:940px;top:120px;width:820px;padding:36px 40px;border-radius:18px;background:var(--paper);box-shadow:0 24px 60px rgba(0,0,0,.14)">' +
         '<div class="tag">Exemple</div>' +
         '<h2 class="line words2" style="font-size:64px;margin:10px 0 0">Chaque image naît du temps.</h2>' +
@@ -44,10 +44,10 @@
     },
 
     render(t) {
-      W.drift(this.grid, t); // le fond ne tient jamais en place
+      ui.drift(this.grid, t); // le fond ne tient jamais en place
 
       // Fenêtre : glisse et se pose (léger dépassement) à partir de -0,2 s
-      W.enter(this.term, t, -0.2, 80);
+      ui.enter(this.term, t, -0.2, 80);
 
       // Carte : dépasse puis revient (eob = ease-out-back)
       const p = eob(seg(t, 0.2, 1.1));

@@ -1,5 +1,5 @@
 // Dessins et mouvements réutilisés par plusieurs scènes.
-window.W = {
+window.ui = {
   // Une fenêtre d'outil : barre à trois points + titre, puis son contenu.
   win(cls, title, x, y, w, h, body) {
     return '<div class="win ' + cls + '" style="left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px"><div class="win-bar"><i></i><i></i><i></i><span>' + title + '</span></div><div class="win-body">' + (body || '') + '</div></div>';

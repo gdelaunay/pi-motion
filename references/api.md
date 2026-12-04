@@ -46,9 +46,9 @@ Contrat :
 | `typist(texte, t0, cps)` | effet de frappe → `.count(t)` = nb de caractères visibles, `.end` = fin de frappe |
 | `count(el, t, t0, t1, {from})` | anime un nombre écrit dans le HTML (« +12 480 », « 72 % ») jusqu'à sa valeur finale |
 | `TextFx.fadeFromRight(el, t, t0, {stagger, dur, dx})` | les mots arrivent un par un depuis la droite |
-| `W.win(cls, titre, x, y, w, h, body)` | une fenêtre d'outil (barre à 3 points + contenu) |
-| `W.enter(el, t, t0, dy)` | entrée « glisse et se pose » avec léger dépassement |
-| `W.drift(el, t)` | lente dérive de la grille de fond (rien n'est jamais figé) |
+| `ui.win(cls, titre, x, y, w, h, body)` | une fenêtre d'outil (barre à 3 points + contenu) |
+| `ui.enter(el, t, t0, dy)` | entrée « glisse et se pose » avec léger dépassement |
+| `ui.drift(el, t)` | lente dérive de la grille de fond (rien n'est jamais figé) |
 
 Constantes : `kit.W` et `kit.H` = canvas du film (défaut 1920×1080, suit `width`/`height` de film.js). Scène courante : `kit.stage`, `kit.dur`, `kit.start`.
 

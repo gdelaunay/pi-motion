@@ -6,7 +6,7 @@
  */
 (() => {
   // Utilitaires disponibles (voir README) :
-  // seg, lerp, eo, ei, eio, eob, rng, h, esc, typist, TextFx, count, W
+  // seg, lerp, eo, ei, eio, eob, rng, h, esc, typist, TextFx, count, ui
   const { seg, eo } = kit;
 
   kit.scene('nom-de-ma-scene', {
@@ -19,7 +19,7 @@
 
     // render : appelé à chaque image avec t = secondes depuis le début de la scène.
     render(t) {
-      W.drift(this.grid, t);
+      ui.drift(this.grid, t);
       this.line.style.opacity = eo(seg(t, 0.3, 1.2)); // apparaît entre 0,3 s et 1,2 s
     },
   });

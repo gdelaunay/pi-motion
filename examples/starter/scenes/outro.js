@@ -16,7 +16,7 @@
       Object.assign(this, { grid: q('.bg'), line: q('.end-line'), sub: q('.end-sub'), tag: q('.tag') });
     },
     render(t) {
-      W.drift(this.grid, t);
+      ui.drift(this.grid, t);
       this.tag.style.opacity = eo(seg(t, 0.2, 0.7));
       TextFx.fadeFromRight(this.line, t, 0.4);
       this.sub.style.opacity = eo(seg(t, 1.4, 1.9));

@@ -20,18 +20,18 @@
         '<div style="position:absolute;right:12px;top:10px;padding:4px 14px;border-radius:20px;background:var(--accent);color:var(--paper);font-size:18px;font-weight:700">capture-01.png</div></div>';
 
       kit.stage.append(kit.h('<div class="ground"><div class="grid serve-grid"></div>' +
-        W.win('serve-term', 'Terminal', 120, 110, 720, 520, term) +
-        W.win('serve-web', 'Navigateur', 900, 110, 900, 560, app) + shot +
+        ui.win('serve-term', 'Terminal', 120, 110, 720, 520, term) +
+        ui.win('serve-web', 'Navigateur', 900, 110, 900, 560, app) + shot +
         '<div class="words" style="left:120px;bottom:90px;width:1150px"><h2 class="line serve-line" style="font-size:68px">Lancer ton projet, et capturer.</h2><p class="sub serve-sub">Je fais tourner le serveur et je photographie tes interfaces moi-même.</p></div></div>'));
 
       const q = (s) => kit.stage.querySelector(s), qa = (s) => [...kit.stage.querySelectorAll(s)];
       Object.assign(this, { grid: q('.serve-grid'), termw: q('.serve-term'), web: q('.serve-web'), outs: qa('.serve-out'), app: q('.serve-app'), bars: qa('.serve-bar'), shot: q('.serve-shot'), line: q('.serve-line'), sub: q('.serve-sub') });
     },
     render(t) {
-      W.drift(this.grid, t);
-      W.enter(this.termw, t, -0.3, 80);
+      ui.drift(this.grid, t);
+      ui.enter(this.termw, t, -0.3, 80);
       this.outs.forEach((o, i) => { o.style.opacity = eo(seg(t, 0.1 + i * 0.45, 0.3 + i * 0.45)); }); // une ligne toutes les 0,45 s
-      W.enter(this.web, t, 1.5, 100);
+      ui.enter(this.web, t, 1.5, 100);
       this.app.style.opacity = eo(seg(t, 1.8, 2.2));
       this.bars.forEach((b, i) => { b.style.transform = 'scaleY(' + eob(seg(t, 1.9 + i * 0.07, 2.5 + i * 0.07), 1.6).toFixed(3) + ')'; });
       // La capture part du navigateur (grande), puis se pose en bas à droite, légèrement inclinée
