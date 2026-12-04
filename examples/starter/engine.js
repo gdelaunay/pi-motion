@@ -140,6 +140,7 @@
       const $ = (id) => document.getElementById(id);
       const btn = $('play'), scrub = $('scrub'), time = $('time'), snd = $('sound');
       let t = +(new URLSearchParams(location.search).get('t') || 0), playing = false, last = 0, soundOn = false;
+      snd.textContent = soundOn ? '🔊' : '🔇'; // l'icône suit l'état réel, pas le HTML
       const audio = window.Audio2 ? window.Audio2.build(kit._score, scenes, END) : null;
 
       const show = () => { render(t); scrub.value = t / END; time.textContent = t.toFixed(1) + ' s'; };
