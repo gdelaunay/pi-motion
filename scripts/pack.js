@@ -19,9 +19,16 @@ const path = require('path');
   const read = (f) => fs.readFileSync(path.join(dir, f), 'utf8');
   let html = read('player.html');
 
-  // CSS inline (attributs dans n'importe quel ordre)
+  // CSS inline (attributs dans n'importe quel ordre), fontes vendues en data: URI
+  // (le fichier unique reste autoportant — aucun dossier fonts/ à transporter)
+  const inlineFonts = (css) => css.replace(/url\(['"]?fonts\/[^'"()]+['"]?\)/g, (m) => {
+    const f = m.match(/fonts\/[^'"()]+/)[0];
+    if (!fs.existsSync(path.join(dir, f))) return m; // police absente : on laisse la déclaration (fallback système)
+    const mime = f.endsWith('.otf') ? 'font/otf' : 'font/woff2';
+    return `url(data:${mime};base64,${fs.readFileSync(path.join(dir, f)).toString('base64')})`;
+  });
   html = html.replace(/<link\b[^>]*href=["']style\.css["'][^>]*>/,
-    () => '<style>\n' + read('style.css') + '\n</style>');
+    () => '<style>\n' + inlineFonts(read('style.css')) + '\n</style>');
 
   // JS inline (sécurité : un éventuel "</script>" dans le code est neutralisé)
   html = html.replace(/[ \t]*<script src="([^"]+)"><\/script>\n?/g, (m, src) => {

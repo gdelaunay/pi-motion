@@ -60,7 +60,10 @@ Constantes : `kit.W` et `kit.H` = canvas du film (défaut 1920×1080, suit `widt
 
 4 variables en haut de `#stage` dans `style.css` (`--ground`, `--main`, `--second`, `--accent`)
 recolorent tout le film ; les teintes dérivées (`--paper`, `--rule`, `--soft`, `--ink2`, `--term`) suivent.
-Polices : changer `--sans`, `--display`, `--mono`.
+Polices : changer `--sans`, `--display`, `--mono` — les fontes par défaut sont **vendées dans
+`fonts/`** (charte pi.dev : Plantin Now + Commit Mono), aucun chargement externe ; dépose tes
+propres fichiers dans `fonts/` et déclare-les en `@font-face` en haut de `style.css`.
+Le placeholder par défaut prévoit une 5ᵉ couleur libre pour les scènes (sage `#A3A473`).
 
 ## Classes CSS fournies par le kit (style.css)
 

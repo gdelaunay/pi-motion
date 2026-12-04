@@ -1,4 +1,9 @@
 /* ---------- Page et lecteur ---------- */
+/* Polices vendues dans fonts/ — look d'origine de la démo, sans requête externe */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('fonts/Inter.woff2') format('woff2'); }
+@font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('fonts/InterTight.woff2') format('woff2'); }
+@font-face { font-family: 'DM Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/DMMono.woff2') format('woff2'); }
+
 html, body { margin: 0; height: 100%; background: #1b1d1c; color: #eee; font-family: system-ui, sans-serif; overflow: hidden }
 #viewport { position: absolute; left: 0; right: 0; top: 0; bottom: 56px; display: flex; align-items: center; justify-content: center }
 #controls { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 18px; box-sizing: border-box }

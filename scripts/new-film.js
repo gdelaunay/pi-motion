@@ -29,8 +29,11 @@ if (!dir || !sceneIds.length || !FORMATS[fmt]) {
   process.exit(1);
 }
 
-// 1. Le kit : noyau + lecteur + score minimal
+// 1. Le kit : noyau + lecteur + score minimal + fontes vendées
 fs.mkdirSync(path.join(dir, 'scenes'), { recursive: true });
+fs.mkdirSync(path.join(dir, 'fonts'), { recursive: true });
+for (const f of fs.readdirSync(path.join(KIT, 'fonts')))
+  fs.copyFileSync(path.join(KIT, 'fonts', f), path.join(dir, 'fonts', f));
 for (const f of ['engine.js', 'audio.js', 'widgets.js', 'style.css', 'player.html', 'score.js'])
   fs.copyFileSync(path.join(KIT, f), path.join(dir, f));
 
