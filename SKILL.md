@@ -18,7 +18,11 @@ Tous les chemins ci-dessous sont relatifs à ce dossier du skill.
 
 1. **Explorer la cible.** Le film parle de quelque chose : projet, produit, repo. Lire le code,
    la doc ; avec le browser harness si dispo, visiter l'appli lancée en local et capturer
-   (screenshots = matière première légitime). Recueillir textes, chiffres, noms.
+   (screenshots = matière première légitime). **Capturer un parcours** (démo, feature) :
+   naviguer, cliquer, saisir, et sauver un screenshot de chaque état clé (browser_screenshot)
+   vers `<film>/captures/` — puis les assembler en clip avec ffmpeg (image2pipe), ou les
+   réutiliser comme matière dans une scène « interface simulée ». Recueillir textes,
+   chiffres, noms.
 2. **Storyboard — proposer, faire valider.** Liste de scènes (id, durée ~3–8 s, une idée par
    scène), **format** (16:9 défaut ; 9:16 pour les réseaux, 1:1, 4:5), palette (4 couleurs),
    intentions musicales. Ne pas écrire de code avant validation.
@@ -46,11 +50,13 @@ Tous les chemins ci-dessous sont relatifs à ce dossier du skill.
    - un seul fichier : `node scripts/pack.js <dossier> [sortie.html]` — tout inline
      (JS minifié si esbuild dispo, sinon brut) ;
    - vidéo : **export-cdp.js** via le harness — `browser_run_script` sur
-     `scripts/export-cdp.js` avec params `{ dir, fps, out }`. Zéro npm install,
-     **avec le son** (partition rendue hors ligne puis muxée). ffmpeg requis.
-     La fenêtre Chrome passe devant pendant l'export (Chrome ne peint pas un onglet caché) ;
-   - sans harness : `node scripts/export-mp4.js <dossier> [fps] [film.mp4]` —
-     Node + Playwright + ffmpeg, avec le son (mêmes `renderWav` + mux) ;
+     `scripts/export-cdp.js` avec params `{ dir, fps, out, format }`. Zéro npm install,
+     ffmpeg requis. Formats : `mp4` (défaut, **avec le son**), `gif` (réseaux/mail),
+     `alpha` (MOV ProRes 4444 transparent, pour poser en overlay — les scènes ne posent
+     pas de `.ground`). La fenêtre Chrome passe devant pendant l'export (Chrome ne peint
+     pas un onglet caché) ;
+   - sans harness : `node scripts/export-mp4.js <dossier> [fps] [sortie] [format]` —
+     Node + Playwright + ffmpeg, mêmes formats, avec le son en mp4 ;
    - le dossier entier : `player.html` suffit, itérable à la main.
 
 ## Limites assumées

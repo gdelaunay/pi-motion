@@ -3,7 +3,10 @@
  * À lancer avec browser_run_script (pi), depuis le dossier du skill :
  *
  *   browser_run_script { path: "scripts/export-cdp.js",
- *                        params: { dir: "../mon-film", fps: 30, out: "film.mp4" } }
+ *                        params: { dir: "../mon-film", fps: 30, out: "film.mp4", format: "mp4" } }
+ *   format : "mp4" (défaut, avec son) | "gif" (réseaux/mail, muet, 15 fps max)
+ *            | "alpha" (MOV ProRes 4444 + alpha, pour poser en overlay — muet,
+ *              fond retiré : les scènes ne posent pas de .ground)
  *
  * Prérequis : ffmpeg sur le PATH. Le film doit être autoportant (player.html + kit).
  * Le son : score.js rendu hors ligne par le moteur (audio.js ≥ renderWav) → mux.
@@ -16,7 +19,9 @@ const os = require('os');
 
 const dir = path.resolve(params.dir || '.');
 const fps = +(params.fps || 30);
-const outFile = path.resolve(params.out || 'film.mp4');
+const format = params.format || 'mp4';
+if (!['mp4', 'gif', 'alpha'].includes(format)) throw new Error('format inconnu : ' + format + ' (mp4 | gif | alpha)');
+const outFile = path.resolve(params.out || ('film.' + (format === 'alpha' ? 'mov' : format)));
 const FFMPEG = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-export-'));
 const vid = path.join(tmp, 'video.mp4');
@@ -40,7 +45,8 @@ const s = daemon.session(cur.targetId);
 
 await s.call('Page.bringToFront', {});
 await s.call('Runtime.evaluate', { expression: `const st = document.createElement('style');
-  st.textContent = '#viewport{bottom:0!important}#controls{display:none}#stage{transform:none!important}html,body{overflow:hidden}';
+  st.textContent = '#viewport{bottom:0!important}#controls{display:none}#stage{transform:none!important}html,body{overflow:hidden}'
+    + (format === 'alpha' ? 'html,body,#viewport,#stage,.ground{background:transparent!important}' : '');
   document.head.append(st);` });
 
 // --- 1. Attendre le film ---
@@ -56,18 +62,20 @@ const { END, W, H } = JSON.parse(meta.data.result.value);
 await s.call('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
 
 // --- 2. Vidéo : film.render(t) image par image → ffmpeg ---
-const ff = spawn(FFMPEG, ['-y', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',
-  '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', vid],
+const vcodec = format === 'alpha'
+  ? ['-c:v', 'prores_ks', '-profile:v', '4444', '-pix_fmt', 'yuva444p10le'] // alpha préservée (overlay)
+  : ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18'];
+const ff = spawn(FFMPEG, ['-y', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-', ...vcodec, vid],
   { stdio: ['pipe', 'inherit', 'inherit'] });
 const frames = Math.max(1, Math.round(END * fps));
 for (let i = 0; i < frames; i++) {
   if (signal.aborted) { ff.kill(); throw new Error('annulé'); }
   await s.call('Runtime.evaluate', { expression: 'film.render(' + (i / fps) + ')' });
-  let shot = await s.call('Page.captureScreenshot', { format: 'png' }, CALL_OPTS);
+  let shot = await s.call('Page.captureScreenshot', { format: 'png', omitBackground: format === 'alpha' }, CALL_OPTS);
   if (!shot.success) {
     // Chrome ne peint pas un onglet caché : remettre devant et retenter une fois
     await s.call('Page.bringToFront', {});
-    shot = await s.call('Page.captureScreenshot', { format: 'png' }, CALL_OPTS);
+    shot = await s.call('Page.captureScreenshot', { format: 'png', omitBackground: format === 'alpha' }, CALL_OPTS);
     if (!shot.success) throw new Error('capture impossible (image ' + i + ') : ' + shot.error.message);
   }
   ff.stdin.write(Buffer.from(shot.data.data, 'base64'));
@@ -76,19 +84,32 @@ for (let i = 0; i < frames; i++) {
 ff.stdin.end();
 await new Promise((r) => ff.on('close', r));
 
-// --- 3. Son : rendu hors ligne → WAV ---
-let hasAudio = false;
-const w = await s.call('Runtime.evaluate', { expression: WAV_EXPR, awaitPromise: true, returnByValue: true }, { timeoutMs: 120000 });
-if (w.success && w.data.result.value) {
-  fs.writeFileSync(wav, Buffer.from(w.data.result.value, 'base64'));
-  hasAudio = true;
+// --- 3. GIF : conversion palette depuis la vidéo intermédiaire (muet par nature) ---
+if (format === 'gif') {
+  await daemon.closeTab(cur.targetId);
+  const g = spawn(FFMPEG, ['-y', '-i', vid,
+    '-vf', 'fps=' + Math.min(fps, 15) + ',split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse', outFile], { stdio: 'inherit' });
+  const gcode = await new Promise((r) => g.on('close', r));
+  if (gcode !== 0) throw new Error('conversion GIF échouée (code ' + gcode + ')');
+  return { content: [{ type: 'text', text: `→ ${outFile} — ${END.toFixed(1)} s à ${Math.min(fps, 15)} fps (GIF) — ${(fs.statSync(outFile).size / 1e6).toFixed(1)} Mo` }] };
 }
 
-// --- 4. Mux ---
+// --- 4. Son (mp4 seulement) : rendu hors ligne → WAV ---
+let hasAudio = false;
+if (format === 'mp4') {
+  const w = await s.call('Runtime.evaluate', { expression: WAV_EXPR, awaitPromise: true, returnByValue: true }, { timeoutMs: 120000 });
+  if (w.success && w.data.result.value) {
+    fs.writeFileSync(wav, Buffer.from(w.data.result.value, 'base64'));
+    hasAudio = true;
+  }
+}
+
+// --- 5. Mux ---
 const mux = spawn(FFMPEG, hasAudio
   ? ['-y', '-i', vid, '-i', wav, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', outFile]
   : ['-y', '-i', vid, '-c:v', 'copy', outFile], { stdio: 'inherit' });
 const code = await new Promise((r) => mux.on('close', r));
 await daemon.closeTab(cur.targetId);
 if (code !== 0) throw new Error('ffmpeg mux a échoué (code ' + code + ')');
-return { content: [{ type: 'text', text: `→ ${outFile} — ${END.toFixed(1)} s à ${fps} fps${hasAudio ? ', avec le son' : ', muet (pas de score ou moteur sans render)'} — ${(fs.statSync(outFile).size / 1e6).toFixed(1)} Mo` }] };
+const note = hasAudio ? ', avec le son' : format === 'alpha' ? ', overlay alpha (muet par design)' : ', muet (pas de score ou moteur sans render)';
+return { content: [{ type: 'text', text: `→ ${outFile} — ${END.toFixed(1)} s à ${fps} fps${note} — ${(fs.statSync(outFile).size / 1e6).toFixed(1)} Mo` }] };

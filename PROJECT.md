@@ -46,6 +46,11 @@ musique synthétisée calée sur la timeline (`T.<scène>` se recale seule).
 - **Formats : un film = un ratio.** `width`/`height` déclarés dans film.js (défaut 1920×1080),
   presets au scaffold (`new-film.js --format 9:16|1:1|4:5`), export/QA lisent `film.W/H`.
   Pas de conversion automatique — un film vertical se scénarise verticalement.
+- **Sorties : parité Motion atteinte.** MP4 avec son, GIF (palette ffmpeg), MOV transparent
+  (ProRes 4444 + alpha pour l'overlay, fond retiré en authoring), ratios multiples,
+  standalone.html (≈ « CSS/JS à intégrer dans un site »), captures de parcours via le harness.
+  Lottie/SVG animé : assumé non couvert (réécriture du renderer pour un format d'export
+  radicalement différent ; le standalone joue déjà ce rôle).
 - **Skill vs extension : skill.** Tout le pipeline tient avec les outils pi existants
   (bash, web_search, browser harness = l'équivalent du Chromium+Playwright de Claude Motion).
   Une extension ne se justifierait que pour une commande interactive `/motion:export`
