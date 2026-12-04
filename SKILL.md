@@ -46,7 +46,10 @@ Tous les chemins ci-dessous sont relatifs à ce dossier du skill.
      `<dossier>/qa/` + les erreurs console ; exit code 1 si problème.
    - **Sans rien** : demander à l'utilisateur d'ouvrir `player.html` et décrire ce qu'il voit
      (espace = pause, barre = seek).
-7. **Livraison** — selon la demande :
+7. **Livraison** — par défaut, **le dossier suffit** : ouvrir `player.html` dans le
+   navigateur de l'utilisateur, attendre son retour, itérer. Les sorties ci-dessous sont
+   des options **uniquement sur demande explicite** (« fais-en un mp4 », « un gif pour
+   les réseaux », « un seul fichier ») — jamais d'export automatique, même court :
    - un seul fichier : `node scripts/pack.js <dossier> [sortie.html]` — tout inline
      (JS minifié si esbuild dispo, sinon brut) ;
    - vidéo : `node scripts/export-cdp.js <dossier> [fps] [sortie] [format]` — Chrome
