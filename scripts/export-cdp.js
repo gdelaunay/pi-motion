@@ -23,6 +23,10 @@ const format = params.format || 'mp4';
 if (!['mp4', 'gif', 'alpha'].includes(format)) throw new Error('format inconnu : ' + format + ' (mp4 | gif | alpha)');
 const outFile = path.resolve(params.out || ('film.' + (format === 'alpha' ? 'mov' : format)));
 const FFMPEG = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
+// Échouer tout de suite, avec la marche à suivre, si ffmpeg est absent
+const probe = require('child_process').spawnSync(FFMPEG, ['-version'], { stdio: 'ignore' });
+if (probe.error || probe.status !== 0)
+  throw new Error("ffmpeg introuvable sur le PATH. Installation : Windows `winget install Gyan.FFmpeg`, macOS `brew install ffmpeg`, Debian/Ubuntu `sudo apt install ffmpeg` — puis relancer l'export.");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-export-'));
 const vid = path.join(tmp, 'video.mp4');
 const wav = path.join(tmp, 'audio.wav');
