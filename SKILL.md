@@ -22,7 +22,7 @@ All paths below are relative to this skill folder.
    navigate, click, type, and save a screenshot of every key state (browser_screenshot)
    into `<film>/captures/` — then assemble them into a clip with ffmpeg (image2pipe), or
    reuse them as material in a "simulated interface" scene. Collect texts, numbers, names.
-2. **Storyboard — propose, get it approved.** Scene list (id, duration ~3–8 s, one idea per
+2. **Storyboard — propose a brief one, get it approved.** Scene list (id, duration ~3–8 s, one idea per
    scene), **format** (16:9 default; 9:16 for social, 1:1, 4:5), palette (4 colors),
    musical intentions. No code before approval.
 3. **Scaffold.** `node scripts/new-film.js <dir> <scene1> [scene2 ...] [--format 9:16]` —
