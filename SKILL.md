@@ -41,8 +41,8 @@ Tous les chemins ci-dessous sont relatifs à ce dossier du skill.
      screenshots pour le visuel, `browser_console` pour les erreurs. Instants clés :
      début + milieu + fin de chaque scène (voir `film.scenes`), pendant les transitions,
      `film.END - 0.05`. Itérer jusqu'à zéro erreur et image juste. Une scène qui
-     rend vide a généralement planté : la console dit quoi (pièges connus dans
-     `references/techniques.md`).
+     rend vide a généralement planté : `film.errors` liste les erreurs interceptées
+     par scène (pièges connus dans `references/techniques.md`).
    - **Sans harness** : `node scripts/qa.js <dossier>` — mêmes prérequis que l'export
      (Node, `npm i playwright`, `npx playwright install chromium`). Sort les PNG dans
      `<dossier>/qa/` + les erreurs console ; exit code 1 si problème.

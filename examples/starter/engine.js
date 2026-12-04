@@ -95,14 +95,20 @@
       await document.fonts.ready;
 
       // Chaque scène a son propre calque et son propre "kit" (kit.stage = son calque)
+      // Registre d'erreurs : une entrée par scène×phase×message, lue par la QA (film.errors)
+      const errors = [];
+      const note = (phase, id, e) => {
+        const msg = phase + ' ' + id + ' : ' + ((e && e.message) || e);
+        if (!errors.includes(msg)) { errors.push(msg); console.error(msg); }
+      };
       for (const s of scenes) {
         s.layer = document.createElement('div');
         s.layer.className = 'scene';
         s.layer.dataset.scene = s.id;
         stage.append(s.layer);
         s.kit = Object.assign(Object.create(kit), { stage: s.layer, dur: s.dur, start: s.start });
-        if (!s.def) { console.error('Scène introuvable :', s.id); continue; }
-        try { if (s.def.init) await s.def.init(s.kit); } catch (e) { console.error('init', s.id, e); }
+        if (!s.def) { note('init', s.id, 'scène introuvable'); continue; }
+        try { if (s.def.init) await s.def.init(s.kit); } catch (e) { note('init', s.id, e); }
       }
 
       // Transitions d'entrée entre scènes, p va de 0 à 1
@@ -125,7 +131,7 @@
           s.layer.style.display = on ? '' : 'none';
           if (!on) continue;
           Object.assign(s.layer.style, { opacity: '', transform: '', clipPath: '', zIndex: s === cur ? 2 : 1 });
-          try { s.def && s.def.render(t - s.start, s.kit); } catch (e) { console.error('render', s.id, e); }
+          try { s.def && s.def.render(t - s.start, s.kit); } catch (e) { note('render', s.id, e); }
         }
         if (prev) enter[cur.enter](cur.layer, prev.layer, eio((t - cur.start) / TD));
       };
@@ -161,7 +167,7 @@
 
       show();
       // Accès depuis la console ou un script d'export : film.render(12.5)
-      window.film = { render: (x) => { t = x; show(); }, play, pause, END, scenes, audio, W: kit.W, H: kit.H };
+      window.film = { render: (x) => { t = x; show(); }, play, pause, END, scenes, audio, W: kit.W, H: kit.H, errors };
       document.body.dataset.ready = '1';
     },
   };

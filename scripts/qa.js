@@ -51,6 +51,8 @@ const fs = require('fs');
     await page.screenshot({ path: path.join(dir, 'qa', `t${String(t).replace('.', '_')}.png`) });
     process.stdout.write(`\r✓ ${t}s / ${END.toFixed(1)}s`);
   }
+  const filmErrors = JSON.parse(await page.evaluate(() => JSON.stringify((window.film && film.errors) || [])));
+  for (const e of filmErrors) errors.push('film: ' + e);
   await browser.close();
 
   console.log(`\n${times.length} instants rendus → ${path.join(dir, 'qa')}${path.sep}*.png`);

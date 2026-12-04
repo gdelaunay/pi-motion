@@ -50,9 +50,9 @@ Constatés en pratique ; chacun coûte une scène muette ou des heures de débog
 
 - **Scène vide = scène plantée.** Le moteur intercepte les erreurs de scène
   (`engine.js` : try/catch + console.error par image) pour ne pas tuer la lecture.
-  Après chaque `film.render()` inspecté, lire la console (`browser_console`,
-  `levels:["error"]`) : une scène blanche a généralement planté à la première
-  ligne de son `render()`.
+  Le moteur enregistre chaque interception dans `film.errors` (une entrée par
+  scène×phase×message) : une scène blanche a généralement planté à la première ligne
+  de son `render()` — lire `film.errors` ou la console.
 - **Destructurer tout ce qui est utilisé** depuis `kit` (`seg`, `eo`, `eio`, `eob`,
   `lerp`, `clamp`, `clamp01`, `rng`, `TextFx`, `typist`, `count`…). Un helper
   non déstructuré = `ReferenceError` intercepté = scène morte silencieuse.
