@@ -19,7 +19,7 @@ musique, QA automatique, export).
 | `assets/kit/` | Le moteur copié dans chaque film : `engine.js`, `audio.js`, `widgets.js`, `style.css`, templates (`player.html`, `score.js`, `scenes/_template.js`) |
 | `scripts/` | `new-film.js` (scaffold), `qa-cdp.js` (QA via Chrome headless dédié), `qa.js` (QA fallback Playwright), `pack.js` (standalone.html), `export-cdp.js` (MP4/GIF/MOV via Chrome headless dédié, avec son), `export-mp4.js` (fallback Playwright) |
 | `references/` | `api.md` (doc d'authoring), `techniques.md` (catalogue) |
-| `examples/demo/` | **La démo originale, complète et autonome** — 6 scènes, le meilleur référentiel de ce que le moteur sait faire. Charge le kit depuis `assets/kit/` : elle n'en garde **aucune copie**. |
+| `examples/demo/` | **La démo originale, complète et autonome** — 6 scènes, le meilleur référentiel de ce que le moteur sait faire. Charge le kit directement depuis `assets/kit/` (aucune copie du moteur) ; garde sa propre couche de présentation (`player.html`, `style.css`, `fonts/`, scènes). |
 | `README.md` / `README.fr.md` | Doc du dépôt (anglais par défaut) + démarrage rapide sans pi |
 
 ## Architecture du concept (à la Motion/Remotion)
@@ -82,7 +82,7 @@ musique synthétisée calée sur la timeline (`T.<scène>` se recale seule).
 ## Roadmap
 
 1. ✅ Noyau extrait + scaffold fonctionnel + démo importée + capacités documentées
-2. ✅ `scripts/pack.js` — export `standalone.html` (concat + inline ; minify via esbuild si dispo)
+2. ✅ `scripts/pack.js` — export `standalone.html` (inline, polices en data: URI ; lisible par principe — les scènes restent retouchables dans le fichier)
 3. ✅ Skill : `SKILL.md` (workflow : explorer → storyboard → scènes → musique → QA à 3 niveaux →
    export) + kit en `assets/` + scripts (`new-film.js`, `qa.js` fallback sans harness)
 4. ✅ Licence MIT + doc bilingue (`README.md` anglais, `README.fr.md`) + nettoyage : un seul

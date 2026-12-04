@@ -1,0 +1,22 @@
+{
+  "name": "pi-motion",
+  "version": "0.1.0",
+  "description": "Motion-design films as pure HTML/CSS/JS: deterministic render(t) engine, synthesized music, QA and export scripts. Pi skill, works standalone.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "motion-design",
+    "animation",
+    "video",
+    "pi-skill"
+  ],
+  "files": [
+    "SKILL.md",
+    "assets/kit/**",
+    "scripts/**",
+    "references/**",
+    "examples/demo/**"
+  ]
+}

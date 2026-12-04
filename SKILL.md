@@ -62,7 +62,7 @@ All paths below are relative to this skill folder.
    **only on explicit request** ("make it an mp4", "a gif for
    social", "a single file") — never export automatically, even for a short film:
    - a single file: `node scripts/pack.js <dir> [output.html]` — everything inlined
-     (JS minified when esbuild is available, raw otherwise);
+     kept readable — scenes can be reworked directly in the file);
    - video: `node scripts/export-cdp.js <dir> [fps] [output] [format]` — **dedicated,
      invisible** headless Chrome (throwaway blank profile: the user's Chrome is not
      touched, nothing comes to the foreground). Zero npm install
