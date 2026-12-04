@@ -17,7 +17,7 @@ musique, QA automatique, export).
 |---|---|
 | `SKILL.md` | Instructions du skill — le workflow complet (explorer → storyboard → scènes → musique → QA → export) |
 | `assets/kit/` | Le moteur copié dans chaque film : `engine.js`, `audio.js`, `widgets.js`, `style.css`, templates (`player.html`, `score.js`, `scenes/_template.js`) |
-| `scripts/` | `new-film.js` (scaffold), `qa.js` (QA sans harness), `pack.js` (standalone.html), `export-cdp.js` (MP4/GIF/MOV via Chrome headless dédié, avec son), `export-mp4.js` (fallback Playwright) |
+| `scripts/` | `new-film.js` (scaffold), `qa-cdp.js` (QA via Chrome headless dédié), `qa.js` (QA fallback Playwright), `pack.js` (standalone.html), `export-cdp.js` (MP4/GIF/MOV via Chrome headless dédié, avec son), `export-mp4.js` (fallback Playwright) |
 | `references/` | `api.md` (doc d'authoring), `techniques.md` (catalogue), `claude-motion-capacites.md` (capacités d'origine) |
 | `examples/starter/` | Film starter complet (2 scènes), tel que produit par le scaffold |
 | `examples/demo/` | **La démo originale, copie complète et autonome** — 6 scènes, le meilleur référentiel de ce que le moteur sait faire |
@@ -45,6 +45,11 @@ musique synthétisée calée sur la timeline (`T.<scène>` se recale seule).
   renderWav()` → mux ffmpeg). `--disable-gpu` : le readback GPU était le bottleneck
   (870 → 60 ms par image 1080p, ×14) — 30 s de film ≈ 1 min de capture. Playwright
   (`export-mp4.js`) garde le fallback si aucun Chrome/Edge local ; non testé en local.
+- **QA : headless aussi.** `scripts/qa-cdp.js` réutilise le lanceur de l'export
+  (profil vierge, CDP brut) : instants clés en PNG + lecture de `film.errors`, ~1,5 s
+  par passe, invisible. Le browser harness garde deux rôles : capture de parcours
+  (exploration de la cible, étape 1) et débogage interactif ponctuel. Le headful est
+  réservé à la livraison — l'utilisateur regarde le film.
 - **Formats : un film = un ratio.** `width`/`height` déclarés dans film.js (défaut 1920×1080),
   presets au scaffold (`new-film.js --format 9:16|1:1|4:5`), export/QA lisent `film.W/H`.
   Pas de conversion automatique — un film vertical se scénarise verticalement.

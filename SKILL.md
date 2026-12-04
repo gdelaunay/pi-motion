@@ -35,17 +35,20 @@ Tous les chemins ci-dessous sont relatifs à ce dossier du skill.
    - aléatoire uniquement via `rng(seed)` ;
    - durées dans `film.js`, jamais en dur dans les scènes.
 5. **Musique** (`score.js`) : caler sur `T.<scène>`, bruitages sur l'action (`S.fx('pop', T.intro + 1.4)`).
-6. **QA en boucle** — trois niveaux, dans l'ordre de préférence :
-   - **Browser harness** (le meilleur) : naviguer vers `file://…/<dossier>/player.html`,
-     puis rendre et inspecter des instants : `film.render(12.5)` via `browser_execute_js`,
-     screenshots pour le visuel, `browser_console` pour les erreurs. Instants clés :
-     début + milieu + fin de chaque scène (voir `film.scenes`), pendant les transitions,
-     `film.END - 0.05`. Itérer jusqu'à zéro erreur et image juste. Une scène qui
-     rend vide a généralement planté : `film.errors` liste les erreurs interceptées
-     par scène (pièges connus dans `references/techniques.md`).
-   - **Sans harness** : `node scripts/qa.js <dossier>` — mêmes prérequis que l'export
-     (Node, `npm i playwright`, `npx playwright install chromium`). Sort les PNG dans
-     `<dossier>/qa/` + les erreurs console ; exit code 1 si problème.
+6. **QA en boucle** — quatre niveaux, dans l'ordre de préférence :
+   - **`node scripts/qa-cdp.js <dossier>`** (le meilleur) : Chrome headless dédié,
+     **invisible** (profil vierge temporaire — le navigateur de l'utilisateur n'est
+     pas touché), zéro npm install. Rend les instants clés de chaque scène + le
+     dernier plan en PNG dans `<dossier>/qa/` et lit `film.errors` ; exit code 1 si
+     erreur. Inspecter les PNG avec l'outil read, itérer jusqu'à zéro erreur et
+     image juste. Une scène qui rend vide a généralement planté : `film.errors`
+     liste les erreurs interceptées par scène (pièges connus dans
+     `references/techniques.md`). Une passe ≈ 1,5 s.
+   - **Browser harness** : débogage interactif seulement — piquer un état précis via
+     `film.render(12.5)` + `browser_execute_js`, lire `browser_console`. Utilise la
+     fenêtre visible de l'utilisateur : n'y recourir que si qa-cdp ne suffit pas.
+   - **Sans Chrome/Edge** : `node scripts/qa.js <dossier>` — Node + Playwright, mêmes
+     instants, lit aussi `film.errors` ; exit code 1 si problème.
    - **Sans rien** : demander à l'utilisateur d'ouvrir `player.html` et décrire ce qu'il voit
      (espace = pause, barre = seek).
 7. **Livraison** — par défaut, **le dossier suffit** : ouvrir `player.html` dans le

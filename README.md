@@ -31,7 +31,7 @@ Ou simplement ouvrir `examples/starter/player.html` (double-clic) pour voir le s
 |---|---|
 | `SKILL.md` | Instructions du skill (workflow) |
 | `assets/kit/` | Le moteur copié dans chaque film : `engine.js`, `audio.js`, `widgets.js`, `style.css`, templates |
-| `scripts/` | `new-film.js` (scaffold), `qa.js` (QA sans harness), `pack.js` (standalone.html), `export-cdp.js` (vidéo via Chrome headless dédié), `export-mp4.js` (fallback Playwright) |
+| `scripts/` | `new-film.js` (scaffold), `qa-cdp.js` (QA via Chrome headless dédié), `qa.js` (QA fallback Playwright), `pack.js` (standalone.html), `export-cdp.js` (vidéo via Chrome headless dédié), `export-mp4.js` (fallback Playwright) |
 | `references/` | `api.md` (doc d'authoring), `techniques.md` (catalogue d'ambition), `claude-motion-capacites.md` (provenance) |
 | `examples/starter/` | Film starter complet (2 scènes), tel que produit par le scaffold |
 | `examples/demo/` | Démo 6 scènes — le référentiel de ce que le moteur sait faire |
