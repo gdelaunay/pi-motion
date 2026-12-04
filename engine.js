@@ -1,0 +1,162 @@
+/*
+ * Mini-moteur d'animation.
+ * Règle d'or : chaque scène dessine son image à partir du temps t SEUL (render(t)).
+ * Aucune transition CSS, aucun timer : on peut donc sauter à n'importe quel instant,
+ * revenir en arrière, ou exporter image par image, et obtenir toujours la même image.
+ */
+(() => {
+  // ---------- Maths du temps ----------
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const clamp01 = (x) => clamp(x, 0, 1);
+  const seg = (t, a, b) => clamp01((t - a) / (b - a));   // 0 → 1 entre les instants a et b
+  const lerp = (a, b, p) => a + (b - a) * p;              // interpolation linéaire
+
+  // ---------- Courbes d'accélération (easing) ----------
+  const eo = (x) => 1 - Math.pow(1 - x, 3);               // décélère (ease-out)
+  const ei = (x) => x * x * x;                            // accélère (ease-in)
+  const eio = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const eob = (x, s = 1.4) => { const q = x - 1; return 1 + (s + 1) * q * q * q + s * q * q; }; // dépasse puis revient
+
+  // Aléatoire déterministe : même graine → mêmes valeurs à chaque image
+  const rng = (seed) => () => {
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let r = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+
+  // ---------- DOM ----------
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const h = (html) => { const tpl = document.createElement('template'); tpl.innerHTML = html.trim(); return tpl.content.firstElementChild; };
+
+  // ---------- Texte ----------
+  // Effet de frappe : combien de caractères sont visibles à l'instant t
+  const typist = (text, t0, cps) => ({
+    end: t0 + text.length / cps,
+    count: (t) => clamp(Math.floor((t - t0) * cps), 0, text.length),
+  });
+
+  // Les mots arrivent un par un depuis la droite
+  const TextFx = {
+    fadeFromRight(el, t, t0, { stagger = 0.11, dur = 0.5, dx = 30 } = {}) {
+      if (!el._words) {
+        const words = el.textContent.trim().split(/\s+/);
+        el.textContent = '';
+        el._words = words.map((w, i) => {
+          if (i) el.append(' ');
+          const s = document.createElement('span'); s.className = 'word'; s.textContent = w; el.append(s); return s;
+        });
+      }
+      el._words.forEach((s, i) => {
+        const p = eo(seg(t, t0 + i * stagger, t0 + i * stagger + dur));
+        s.style.opacity = p;
+        s.style.transform = 'translateX(' + ((1 - p) * dx).toFixed(1) + 'px)';
+      });
+    },
+  };
+
+  // Un nombre qui compte jusqu'à la valeur écrite dans le HTML ("+12 480", "72%"…)
+  const count = (el, t, t0, t1, { from } = {}) => {
+    if (el._final == null) el._final = el.textContent;
+    const fin = el._final, m = fin.match(/\d[\d\s .,]*\d|\d/);
+    if (!m) return;
+    const raw = m[0], grouped = /[\s ]/.test(raw);
+    const num = parseFloat(raw.replace(/[\s ]/g, '').replace(',', '.'));
+    const dec = (raw.split(/[.,]/)[1] || '').length;
+    const p = eo(seg(t, t0, t1));
+    if (p >= 1) { el.textContent = fin; return; }
+    let v = lerp(from ?? num / 2, num, p).toFixed(dec);
+    if (grouped) v = v.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    el.textContent = fin.replace(raw, v);
+  };
+
+  // ---------- Registre des scènes et de la musique ----------
+  const defs = {};
+  const kit = window.kit = {
+    clamp, clamp01, seg, lerp, eo, ei, eio, eob, rng, esc, h, typist, TextFx, count,
+    W: 1920, H: 1080,
+    scene: (id, def) => { defs[id] = def; },
+    score: (fn) => { kit._score = fn; },
+  };
+
+  // ---------- Le film ----------
+  window.Film = {
+    async start(cfg) {
+      const stage = document.getElementById('stage');
+      let acc = 0;
+      const scenes = cfg.scenes.map((s) => { const o = { ...s, start: acc, def: defs[s.id] }; acc += s.dur; return o; });
+      const END = acc;
+      await document.fonts.ready;
+
+      // Chaque scène a son propre calque et son propre "kit" (kit.stage = son calque)
+      for (const s of scenes) {
+        s.layer = document.createElement('div');
+        s.layer.className = 'scene';
+        s.layer.dataset.scene = s.id;
+        stage.append(s.layer);
+        s.kit = Object.assign(Object.create(kit), { stage: s.layer, dur: s.dur, start: s.start });
+        if (!s.def) { console.error('Scène introuvable :', s.id); continue; }
+        try { if (s.def.init) await s.def.init(s.kit); } catch (e) { console.error('init', s.id, e); }
+      }
+
+      // Transitions d'entrée entre scènes, p va de 0 à 1
+      const TD = cfg.transition || 0.6;
+      const enter = {
+        fade: (cur, prev, p) => { cur.style.opacity = p; },
+        push: (cur, prev, p) => { cur.style.transform = 'translateX(' + (1 - p) * 100 + '%)'; prev.style.transform = 'translateX(' + -p * 100 + '%)'; },
+        wipe: (cur, prev, p) => { cur.style.clipPath = 'inset(0 ' + (1 - p) * 100 + '% 0 0)'; },
+        iris: (cur, prev, p) => { cur.style.clipPath = 'circle(' + p * 72 + '% at 50% 50%)'; },
+      };
+
+      const render = (t) => {
+        t = clamp(t, 0, END - 1e-4);
+        const i = scenes.findLastIndex((s) => t >= s.start);
+        const cur = scenes[i];
+        const inTrans = cur.enter && i > 0 && t - cur.start < TD;
+        const prev = inTrans ? scenes[i - 1] : null;
+        for (const s of scenes) {
+          const on = s === cur || s === prev;
+          s.layer.style.display = on ? '' : 'none';
+          if (!on) continue;
+          Object.assign(s.layer.style, { opacity: '', transform: '', clipPath: '', zIndex: s === cur ? 2 : 1 });
+          try { s.def && s.def.render(t - s.start, s.kit); } catch (e) { console.error('render', s.id, e); }
+        }
+        if (prev) enter[cur.enter](cur.layer, prev.layer, eio((t - cur.start) / TD));
+      };
+
+      // ---------- Lecteur : lecture, pause, barre de temps, son ----------
+      const $ = (id) => document.getElementById(id);
+      const btn = $('play'), scrub = $('scrub'), time = $('time'), snd = $('sound');
+      let t = +(new URLSearchParams(location.search).get('t') || 0), playing = false, last = 0, soundOn = false;
+      const audio = window.Audio2 ? window.Audio2.build(kit._score, scenes, END) : null;
+
+      const show = () => { render(t); scrub.value = t / END; time.textContent = t.toFixed(1) + ' s'; };
+      const play = () => {
+        if (t >= END - 0.01) t = 0;
+        playing = true; btn.textContent = '❚❚'; last = performance.now();
+        if (soundOn && audio) audio.play(t);
+        requestAnimationFrame(tick);
+      };
+      const pause = () => { playing = false; btn.textContent = '▶'; audio && audio.stop(); };
+      const tick = (now) => {
+        if (!playing) return;
+        t += (now - last) / 1000; last = now;
+        if (t >= END) { t = END; show(); pause(); return; }
+        show(); requestAnimationFrame(tick);
+      };
+      btn.onclick = () => (playing ? pause() : play());
+      scrub.oninput = () => { const was = playing; if (was) pause(); t = scrub.value * END; show(); };
+      snd.onclick = () => { soundOn = !soundOn; snd.textContent = soundOn ? '🔊' : '🔇'; if (playing) { audio.stop(); if (soundOn) audio.play(t); } };
+      addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); btn.onclick(); } });
+
+      // Mise à l'échelle de la scène 1920×1080 dans la fenêtre
+      const fit = () => { const vp = $('viewport'); $('stage').style.transform = 'scale(' + Math.min(vp.clientWidth / 1920, vp.clientHeight / 1080) + ')'; };
+      addEventListener('resize', fit); fit();
+
+      show();
+      // Accès depuis la console ou un script d'export : film.render(12.5)
+      window.film = { render: (x) => { t = x; show(); }, play, pause, END, scenes };
+      document.body.dataset.ready = '1';
+    },
+  };
+})();

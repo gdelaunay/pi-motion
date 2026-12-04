@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Démo Claude — animation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Inter+Tight:wght@400;700&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage"></div>
+  </div>
+  <div id="controls">
+    <button id="play" title="Lecture / pause (espace)">▶</button>
+    <input id="scrub" type="range" min="0" max="1" step="0.001" value="0">
+    <span id="time">0.0 s</span>
+    <button id="sound" title="Son">🔇</button>
+  </div>
+
+  <!-- 1. Le moteur (horloge, scènes, transitions, utilitaires) -->
+  <script src="engine.js"></script>
+  <script src="audio.js"></script>
+  <!-- 2. Les dessins partagés entre scènes -->
+  <script src="shared.js"></script>
+  <!-- 3. Les scènes, une par fichier -->
+  <script src="scenes/open.js"></script>
+  <script src="scenes/refs.js"></script>
+  <script src="scenes/repo.js"></script>
+  <script src="scenes/serve.js"></script>
+  <script src="scenes/lab.js"></script>
+  <script src="scenes/end.js"></script>
+  <!-- 4. La musique et les bruitages -->
+  <script src="score.js"></script>
+  <!-- 5. Le montage : ordre, durées, transitions. C'est ici qu'on retime le film. -->
+  <script src="film.js"></script>
+</body>
+</html>

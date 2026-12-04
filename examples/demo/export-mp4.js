@@ -1,0 +1,31 @@
+/*
+ * Export MP4 image par image (sans le son).
+ * Prérequis : Node, `npm i playwright` (+ `npx playwright install chromium`), ffmpeg.
+ * Usage : node export-mp4.js [fps=30] [sortie=demo.mp4]
+ */
+const { chromium } = require('playwright');
+const { spawn } = require('child_process');
+const path = require('path');
+
+(async () => {
+  const fps = +(process.argv[2] || 30), outFile = process.argv[3] || 'demo.mp4';
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1136 } });
+  await page.goto('file://' + path.join(__dirname, 'index.html'));
+  await page.waitForSelector('body[data-ready="1"]');
+  await page.addStyleTag({ content: '#viewport{bottom:0!important} #controls{display:none} #stage{transform:none!important}' });
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const END = await page.evaluate(() => film.END);
+
+  const ff = spawn('ffmpeg', ['-y', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', outFile], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const frames = Math.round(END * fps);
+  for (let i = 0; i < frames; i++) {
+    await page.evaluate((t) => film.render(t), i / fps);
+    ff.stdin.write(await page.screenshot({ type: 'png' }));
+    if (i % fps === 0) process.stdout.write(`\r${(i / fps).toFixed(0)} / ${END.toFixed(0)} s`);
+  }
+  ff.stdin.end();
+  await new Promise((r) => ff.on('close', r));
+  await browser.close();
+  console.log('\n→ ' + outFile);
+})();

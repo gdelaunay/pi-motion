@@ -1,0 +1,52 @@
+/* ---------- Page et lecteur ---------- */
+html, body { margin: 0; height: 100%; background: #1b1d1c; color: #eee; font-family: system-ui, sans-serif; overflow: hidden }
+#viewport { position: absolute; left: 0; right: 0; top: 0; bottom: 56px; display: flex; align-items: center; justify-content: center }
+#controls { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 18px; box-sizing: border-box }
+#controls button { background: none; border: 0; color: inherit; font-size: 22px; cursor: pointer; width: 36px }
+#scrub { flex: 1 }
+#time { font-variant-numeric: tabular-nums; width: 70px; text-align: right }
+
+/* ---------- La scène : 1920×1080, mise à l'échelle par engine.js ---------- */
+#stage {
+  /* Palette : changer ces 4 couleurs recolore tout le film */
+  --ground: #F4F1EA;   /* fond */
+  --main:   #2F5D50;   /* couleur principale */
+  --second: #1E2421;   /* encre du texte */
+  --accent: #E07A3F;   /* touches d'accent */
+
+  /* Teintes dérivées (suivent automatiquement la palette) */
+  --paper: color-mix(in srgb, var(--ground) 60%, white);
+  --rule:  color-mix(in srgb, var(--second) 14%, var(--ground));
+  --soft:  color-mix(in srgb, var(--main) 14%, var(--ground));
+  --ink2:  color-mix(in srgb, var(--second) 62%, var(--ground));
+  --term:  color-mix(in srgb, var(--second) 92%, var(--main));
+
+  /* Polices */
+  --sans: 'Inter', system-ui, sans-serif;
+  --display: 'Inter Tight', 'Inter', system-ui, sans-serif;
+  --mono: 'DM Mono', ui-monospace, monospace;
+
+  position: relative; width: 1920px; height: 1080px; flex: none; overflow: hidden;
+  transform-origin: center center; background: var(--ground);
+  color: var(--second); font-family: var(--sans);
+}
+.scene { position: absolute; inset: 0; overflow: hidden }
+
+/* ---------- Classes communes aux scènes ---------- */
+.ground { position: absolute; inset: 0; background: var(--ground) }
+.grid { position: absolute; inset: -200px; opacity: .55; background-size: 60px 60px;
+  background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px) }
+.words { position: absolute; margin: 0; display: flex; flex-direction: column; gap: 20px }
+.words > * { margin: 0 }
+.line { font-family: var(--display); font-size: 84px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em }
+.sub { font-size: 36px; color: var(--ink2) }
+.tag { font-size: 26px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .12em }
+.mono { font-family: var(--mono) }
+.word { display: inline-block } /* mots découpés par TextFx */
+
+/* Fenêtre d'outil (terminal, éditeur, navigateur…) */
+.win { position: absolute; background: var(--paper); border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.14), 0 0 0 2px var(--rule) }
+.win-bar { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 20px; background: var(--soft); font-size: 22px; color: var(--ink2) }
+.win-bar i { width: 14px; height: 14px; border-radius: 50%; background: var(--rule) }
+.win-bar span { margin-left: 12px }
+.win-body { position: absolute; left: 0; right: 0; top: 52px; bottom: 0 }
