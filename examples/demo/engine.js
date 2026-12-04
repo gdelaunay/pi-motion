@@ -155,7 +155,7 @@
 
       show();
       // Accès depuis la console ou un script d'export : film.render(12.5)
-      window.film = { render: (x) => { t = x; show(); }, play, pause, END, scenes, audio };
+      window.film = { render: (x) => { t = x; show(); }, play, pause, END, scenes, audio, W: kit.W, H: kit.H };
       document.body.dataset.ready = '1';
     },
   };
