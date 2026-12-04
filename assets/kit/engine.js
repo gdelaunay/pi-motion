@@ -83,6 +83,12 @@
   window.Film = {
     async start(cfg) {
       const stage = document.getElementById('stage');
+      // Canvas du film (défaut 1920×1080) — pour un autre format, déclare
+      // width/height dans film.js : new-film.js --format 9:16 | 1:1 | 4:5.
+      kit.W = cfg.width || 1920;
+      kit.H = cfg.height || 1080;
+      stage.style.width = kit.W + 'px';
+      stage.style.height = kit.H + 'px';
       let acc = 0;
       const scenes = cfg.scenes.map((s) => { const o = { ...s, start: acc, def: defs[s.id] }; acc += s.dur; return o; });
       const END = acc;
@@ -149,13 +155,13 @@
       snd.onclick = () => { soundOn = !soundOn; snd.textContent = soundOn ? '🔊' : '🔇'; if (playing) { audio.stop(); if (soundOn) audio.play(t); } };
       addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); btn.onclick(); } });
 
-      // Mise à l'échelle de la scène 1920×1080 dans la fenêtre
-      const fit = () => { const vp = $('viewport'); $('stage').style.transform = 'scale(' + Math.min(vp.clientWidth / 1920, vp.clientHeight / 1080) + ')'; };
+      // Mise à l'échelle du canvas du film dans la fenêtre
+      const fit = () => { const vp = $('viewport'); $('stage').style.transform = 'scale(' + Math.min(vp.clientWidth / kit.W, vp.clientHeight / kit.H) + ')'; };
       addEventListener('resize', fit); fit();
 
       show();
       // Accès depuis la console ou un script d'export : film.render(12.5)
-      window.film = { render: (x) => { t = x; show(); }, play, pause, END, scenes, audio };
+      window.film = { render: (x) => { t = x; show(); }, play, pause, END, scenes, audio, W: kit.W, H: kit.H };
       document.body.dataset.ready = '1';
     },
   };

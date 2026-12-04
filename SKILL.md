@@ -20,10 +20,11 @@ Tous les chemins ci-dessous sont relatifs à ce dossier du skill.
    la doc ; avec le browser harness si dispo, visiter l'appli lancée en local et capturer
    (screenshots = matière première légitime). Recueillir textes, chiffres, noms.
 2. **Storyboard — proposer, faire valider.** Liste de scènes (id, durée ~3–8 s, une idée par
-   scène), palette (4 couleurs), intentions musicales. Ne pas écrire de code avant validation.
-3. **Scaffold.** `node scripts/new-film.js <dossier> <scène1> [scène2 ...]` — copie le kit
-   (`assets/kit/`) et crée un squelette par scène. Livrer le film **dans son propre dossier**,
-   jamais au milieu du projet cible.
+   scène), **format** (16:9 défaut ; 9:16 pour les réseaux, 1:1, 4:5), palette (4 couleurs),
+   intentions musicales. Ne pas écrire de code avant validation.
+3. **Scaffold.** `node scripts/new-film.js <dossier> <scène1> [scène2 ...] [--format 9:16]` —
+   copie le kit (`assets/kit/`) et crée un squelette par scène. Livrer le film **dans son
+   propre dossier**, jamais au milieu du projet cible.
 4. **Écrire les scènes** (`scenes/*.js`). Une idée par scène ; ambition calée sur
    `references/techniques.md`. Règles d'or :
    - tout part de `t` — sinon seek et export cassent ;

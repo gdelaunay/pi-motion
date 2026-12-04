@@ -50,7 +50,7 @@ Contrat :
 | `W.enter(el, t, t0, dy)` | entrée « glisse et se pose » avec léger dépassement |
 | `W.drift(el, t)` | lente dérive de la grille de fond (rien n'est jamais figé) |
 
-Constantes : `kit.W = 1920`, `kit.H = 1080`. Scène courante : `kit.stage`, `kit.dur`, `kit.start`.
+Constantes : `kit.W` et `kit.H` = canvas du film (défaut 1920×1080, suit `width`/`height` de film.js). Scène courante : `kit.stage`, `kit.dur`, `kit.start`.
 
 ## Palette
 
@@ -62,12 +62,16 @@ Polices : changer `--sans`, `--display`, `--mono`.
 
 ```js
 Film.start({
+  width: 1080, height: 1920, // optionnel — canvas du film (défaut 1920×1080)
   transition: 0.6, // durée d'une transition, en secondes
   scenes: [
     { id: '<nom>', dur: 5, enter: 'push' }, // enter : 'fade' | 'push' | 'wipe' | 'iris' | coupe franche
   ],
 });
 ```
+
+Formats prêts au scaffold : `new-film.js … --format 16:9` (défaut), `9:16`, `1:1`, `4:5`.
+Un film = un ratio : un film vertical se scénarise verticalement dès le storyboard, il ne se « convertit » pas. Les scripts d'export/QA lisent la taille sur `film.W` / `film.H`.
 
 ## Musique et bruitages (score.js)
 

@@ -43,6 +43,9 @@ musique synthétisée calée sur la timeline (`T.<scène>` se recale seule).
   via OfflineAudioContext, encodée en WAV par `audio.js renderWav()` → mux ffmpeg).
   Playwright (`export-mp4.js`) garde le fallback, avec le même son (partagé via `renderWav`) ;
   non testé en local (Playwright absent) — le chemin CDP couvre la même logique prouvée.
+- **Formats : un film = un ratio.** `width`/`height` déclarés dans film.js (défaut 1920×1080),
+  presets au scaffold (`new-film.js --format 9:16|1:1|4:5`), export/QA lisent `film.W/H`.
+  Pas de conversion automatique — un film vertical se scénarise verticalement.
 - **Skill vs extension : skill.** Tout le pipeline tient avec les outils pi existants
   (bash, web_search, browser harness = l'équivalent du Chromium+Playwright de Claude Motion).
   Une extension ne se justifierait que pour une commande interactive `/motion:export`

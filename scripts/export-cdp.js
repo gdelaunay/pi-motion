@@ -39,7 +39,6 @@ const cur = await daemon.current();
 const s = daemon.session(cur.targetId);
 
 await s.call('Page.bringToFront', {});
-await s.call('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
 await s.call('Runtime.evaluate', { expression: `const st = document.createElement('style');
   st.textContent = '#viewport{bottom:0!important}#controls{display:none}#stage{transform:none!important}html,body{overflow:hidden}';
   document.head.append(st);` });
@@ -52,8 +51,9 @@ for (let i = 0; i < 150; i++) {
 }
 const chk = await s.call('Runtime.evaluate', { expression: 'document.body.dataset.ready === "1"', returnByValue: true });
 if (!chk.data.result.value) throw new Error('le film ne s’initialise pas dans ' + dir + ' (' + entry + ') — ouvrir la page et lire sa console');
-const meta = await s.call('Runtime.evaluate', { expression: 'JSON.stringify({ END: film.END, n: film.scenes.length })', returnByValue: true });
-const { END } = JSON.parse(meta.data.result.value);
+const meta = await s.call('Runtime.evaluate', { expression: 'JSON.stringify({ END: film.END, W: film.W, H: film.H })', returnByValue: true });
+const { END, W, H } = JSON.parse(meta.data.result.value);
+await s.call('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
 
 // --- 2. Vidéo : film.render(t) image par image → ffmpeg ---
 const ff = spawn(FFMPEG, ['-y', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',

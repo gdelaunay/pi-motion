@@ -19,14 +19,14 @@ const path = require('path');
   const wav = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pm-export-')), 'audio.wav');
 
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1920, height: 1136 } });
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1920 } }); // fixé, redimensionné après lecture du film
   const entry = ['player.html', 'index.html'].find((f) => fs.existsSync(path.join(dir, f)));
   if (!entry) throw new Error('pas de player.html ni index.html dans ' + dir);
   await page.goto('file://' + path.join(dir, entry));
   await page.waitForSelector('body[data-ready="1"]');
   await page.addStyleTag({ content: '#viewport{bottom:0!important} #controls{display:none} #stage{transform:none!important}' });
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  const END = await page.evaluate(() => film.END);
+  await page.setViewportSize({ width: W, height: H });
+  const { END, W, H } = await page.evaluate(() => ({ END: film.END, W: film.W, H: film.H }));
 
   // 1. Vidéo, image par image
   const ff = spawn(FFMPEG, ['-y', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',

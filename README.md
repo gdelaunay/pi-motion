@@ -10,7 +10,8 @@ QA → export). Sans pi, le kit fonctionne aussi à la main : voir `references/a
 ## Démarrage rapide (sans pi)
 
 ```bash
-node scripts/new-film.js ../mon-film intro features outro   # scaffold d'un film
+node scripts/new-film.js ../mon-film intro features outro   # scaffold d'un film (16:9)
+node scripts/new-film.js ../mon-film intro --format 9:16   # vertical, pour les réseaux
 # écrire les scènes dans ../mon-film/scenes/*.js (api.md), puis :
 node scripts/pack.js ../mon-film                            # → standalone.html autonome
 node scripts/qa.js ../mon-film                              # rend les instants clés + erreurs

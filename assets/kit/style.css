@@ -6,7 +6,7 @@ html, body { margin: 0; height: 100%; background: #1b1d1c; color: #eee; font-fam
 #scrub { flex: 1 }
 #time { font-variant-numeric: tabular-nums; width: 70px; text-align: right }
 
-/* ---------- La scène : 1920×1080, mise à l'échelle par engine.js ---------- */
+/* ---------- Le canvas : dimensionné par engine.js (défaut 1920×1080) ---------- */
 #stage {
   /* Palette : changer ces 4 couleurs recolore tout le film */
   --ground: #F4F1EA;   /* fond */
