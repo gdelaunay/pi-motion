@@ -51,6 +51,11 @@ async function main() {
   }
 
   // --- Blank headless instance ---
+  // First sweep leftovers from previous runs (a failed rmSync leaves a dir behind) — 1 h of age so a concurrent run is never touched.
+  for (const d of (fs.existsSync(os.tmpdir()) && fs.readdirSync(os.tmpdir()) || []).filter((n) => /^pm-qa-/.test(n))) {
+    const p = path.join(os.tmpdir(), d);
+    if (Date.now() - fs.statSync(p).mtimeMs > 3600e3) { try { fs.rmSync(p, { recursive: true, force: true }); } catch {} }
+  }
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-qa-'));
   const chrome = spawn(findBrowser(), [
     '--headless=new',
