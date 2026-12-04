@@ -3,11 +3,13 @@
  * QA d'un film via un Chrome headless dédié — zéro npm install, invisible.
  * Le navigateur de l'utilisateur n'est pas touché (profil vierge temporaire).
  *
- *   node scripts/qa-cdp.js <dossier> [instants]
+ *   node scripts/qa-cdp.js <dossier> [instants] [--stats]
  *     instants = "auto" (défaut : début/plan établi/fin de chaque scène + dernier plan)
  *                ou une liste explicite : "0.5 3 7.2"
  *
  * Sortie : <dossier>/qa/*.png + film.errors. Exit code 1 si erreur.
+ * --stats : en plus, stats texte par instant (luminance, couverture par couleur de
+ *   la palette, détection de plan vide) — pour les modèles sans vision.
  * Prérequis : Node ≥ 22 (WebSocket natif) + Chrome/Edge. ffmpeg non requis.
  */
 const { spawn } = require('child_process');
@@ -16,8 +18,10 @@ const path = require('path');
 const os = require('os');
 
 async function main() {
-  const dir = path.resolve(process.argv[2] || '.');
-  const arg = process.argv[3] || 'auto';
+  const stats = process.argv.includes('--stats');
+  const pos = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+  const dir = path.resolve(pos[0] || '.');
+  const arg = pos[1] || 'auto';
   const entry = ['player.html', 'index.html'].find((f) => fs.existsSync(path.join(dir, f)));
   if (!entry) throw new Error('pas de player.html ni index.html dans ' + dir);
   const url = 'file:///' + path.join(dir, entry).replace(/\\/g, '/');
@@ -107,13 +111,59 @@ async function main() {
     }
     if (!times.length) throw new Error('aucun instant à rendre');
 
+    // Analyseur de pixels in-page : le PNG capturé revient en data: URL (aucun taint,
+    // aucun flag) et les stats remontent en texte — utilisable sans vision.
+    if (stats) {
+      await call('Runtime.evaluate', { expression: `window.__pxStats = (b64) => new Promise((ok) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = img.width; c.height = img.height;
+          const x = c.getContext('2d', { willReadFrequently: true });
+          x.drawImage(img, 0, 0);
+          const css = getComputedStyle(document.querySelector('#stage'));
+          const conv = (v) => { if (!v) return null; x.fillStyle = v; const m = ('' + x.fillStyle).match(/^#(..)(..)(..)/); return m ? [17, 17, 17].map((_, i) => parseInt(m[i + 1], 16)) : null; };
+          const pal = {};
+          for (const k of ['ground', 'main', 'second', 'accent']) pal[k] = conv(css.getPropertyValue('--' + k).trim());
+          const near = (p, col) => col && Math.abs(p[0] - col[0]) <= 48 && Math.abs(p[1] - col[1]) <= 48 && Math.abs(p[2] - col[2]) <= 48;
+          const d = x.getImageData(0, 0, c.width, c.height).data;
+          let n = 0, lum = 0, ax = 0, ay = 0, acc = 0;
+          const cov = { ground: 0, main: 0, second: 0, accent: 0 };
+          for (let y = 0; y < c.height; y += 2) for (let xx = 0; xx < c.width; xx += 2) {
+            const i = (y * c.width + xx) * 4, p = [d[i], d[i + 1], d[i + 2]];
+            n++;
+            lum += 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
+            for (const k of Object.keys(cov)) if (near(p, pal[k])) { cov[k]++; if (k === 'accent') { acc++; ax += xx; ay += y; } }
+          }
+          ok(JSON.stringify({
+            lum: +(lum / n / 255).toFixed(3),
+            ground: +(cov.ground / n * 100).toFixed(1),
+            main: +(cov.main / n * 100).toFixed(1),
+            second: +(cov.second / n * 100).toFixed(1),
+            accent: +(cov.accent / n * 100).toFixed(1),
+            accentAt: acc > 30 ? [+((ax / acc / c.width)).toFixed(2), +((ay / acc / c.height)).toFixed(2)] : null,
+          }));
+        };
+        img.src = 'data:image/png;base64,' + b64;
+      })` });
+    }
+
     // Rendre chaque instant → PNG (les erreurs de render partent dans film.errors)
     fs.mkdirSync(path.join(dir, 'qa'), { recursive: true });
+    const rows = [];
+    const sceneAt = (t) => scenes.find((s) => t >= s.start && t < s.start + s.dur) || scenes[scenes.length - 1];
     for (let i = 0; i < times.length; i++) {
       const t = times[i];
       await call('Runtime.evaluate', { expression: 'film.render(' + t + ')' });
       const shot = await call('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(path.join(dir, 'qa', 't' + String(t).replace('.', '_') + '.png'), Buffer.from(shot.data, 'base64'));
+      if (stats) {
+        const r = await call('Runtime.evaluate', { expression: 'window.__pxStats(\'' + shot.data + '\')', awaitPromise: true, returnByValue: true });
+        const s = JSON.parse(r.result.value);
+        const sc = sceneAt(t), frac = sc ? (t - sc.start) / sc.dur : 1;
+        const dead = frac > 0.3 && s.ground > 99 && s.main + s.second + s.accent < 0.5; // fade-in légitime en début de scène
+        rows.push(Object.assign({ t, scene: sc ? sc.id : '?', dead }, s));
+      }
       process.stdout.write('\r✓ ' + (i + 1) + '/' + times.length);
     }
 
@@ -121,6 +171,15 @@ async function main() {
     const errs = JSON.parse((await call('Runtime.evaluate', { expression: 'JSON.stringify(film.errors || [])', returnByValue: true })).result.value);
     await ws.close();
     console.log('\n' + times.length + ' instants → ' + path.join(dir, 'qa') + path.sep + '*.png (' + scenes.length + ' scènes, ' + END.toFixed(1) + ' s, ' + W + '×' + H + ')');
+    if (stats) {
+      console.log('STATS  t  scène  lum  fond%  main%  second%  accent%  accent@(x,y)');
+      for (const r of rows)
+        console.log('  ' + r.t.toFixed(2).padStart(6) + '  ' + r.scene.padEnd(12) + '  ' + r.lum.toFixed(2) + '  ' +
+          String(r.ground).padStart(5) + '  ' + String(r.main).padStart(5) + '  ' + String(r.second).padStart(5) + '  ' +
+          String(r.accent).padStart(5) + '  ' + (r.accentAt ? r.accentAt.join(',') : '—') + (r.dead ? '  ⚠ vide' : ''));
+      const deads = rows.filter((r) => r.dead);
+      if (deads.length) console.log('⚠ quasi vide à vérifier (fondus/plans épurés = légitimes) : ' + deads.map((r) => r.scene + '@' + r.t + 's').join(', '));
+    }
     if (errs.length) {
       console.error('ERREURS :\n' + errs.map((e) => '  ' + e).join('\n'));
       process.exitCode = 1;

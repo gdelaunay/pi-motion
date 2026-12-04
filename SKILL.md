@@ -40,10 +40,16 @@ Tous les chemins ci-dessous sont relatifs à ce dossier du skill.
      **invisible** (profil vierge temporaire — le navigateur de l'utilisateur n'est
      pas touché), zéro npm install. Rend les instants clés de chaque scène + le
      dernier plan en PNG dans `<dossier>/qa/` et lit `film.errors` ; exit code 1 si
-     erreur. Inspecter les PNG avec l'outil read, itérer jusqu'à zéro erreur et
-     image juste. Une scène qui rend vide a généralement planté : `film.errors`
+     erreur. Inspecter les PNG avec l'outil read (si votre modèle lit les images),
+     itérer jusqu'à zéro erreur et image juste. Une scène qui rend vide a
+     généralement planté : `film.errors`
      liste les erreurs interceptées par scène (pièges connus dans
      `references/techniques.md`). Une passe ≈ 1,5 s.
+   - **Modèle sans vision** : `node scripts/qa-cdp.js <dossier> auto --stats` —
+     stats texte par instant (luminance, couverture par couleur de palette, plans
+     quasi vides). Itérer sur `film.errors` + ces stats ; ne JAMAIS écrire de
+     script d'analyse d'image custom. Le verdict esthétique appartient à
+     l'utilisateur (il ouvre `player.html`).
    - **Browser harness** : débogage interactif seulement — piquer un état précis via
      `film.render(12.5)` + `browser_execute_js`, lire `browser_console`. Utilise la
      fenêtre visible de l'utilisateur : n'y recourir que si qa-cdp ne suffit pas.
