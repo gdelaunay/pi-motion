@@ -3,13 +3,15 @@
  * QA d'un film via un Chrome headless dédié — zéro npm install, invisible.
  * Le navigateur de l'utilisateur n'est pas touché (profil vierge temporaire).
  *
- *   node scripts/qa-cdp.js <dossier> [instants] [--stats]
+ *   node scripts/qa-cdp.js <dossier> [instants] [--stats] [--jpg]
  *     instants = "auto" (défaut : début/plan établi/fin de chaque scène + dernier plan)
  *                ou une liste explicite : "0.5 3 7.2"
  *
- * Sortie : <dossier>/qa/*.png + film.errors. Exit code 1 si erreur.
+ * Sortie : <dossier>/qa/*.png (ou .jpg) + film.errors + erreurs de console.
+ * Exit code 1 si erreur. Les instants précédents sont purgés (qa/ repart à zéro).
  * --stats : en plus, stats texte par instant (luminance, couverture par couleur de
  *   la palette, détection de plan vide) — pour les modèles sans vision.
+ * --jpg : JPEG (quality 85) au lieu de PNG — plus léger à lire en contexte.
  * Prérequis : Node ≥ 22 (WebSocket natif) + Chrome/Edge. ffmpeg non requis.
  */
 const { spawn } = require('child_process');
@@ -19,6 +21,7 @@ const os = require('os');
 
 async function main() {
   const stats = process.argv.includes('--stats');
+  const jpg = process.argv.includes('--jpg');
   const pos = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   const dir = path.resolve(pos[0] || '.');
   const arg = pos[1] || 'auto';
@@ -70,14 +73,22 @@ async function main() {
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = () => ko(new Error('connexion WebSocket CDP impossible')); });
   let seq = 0; const pend = new Map();
+  const consoleErrs = [];
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
-    if (m.id && pend.has(m.id)) { const p = pend.get(m.id); pend.delete(m.id); m.error ? p.ko(new Error(m.error.message + ' — CDP ' + p.method)) : p.ok(m.result); }
+    if (m.id && pend.has(m.id)) { const p = pend.get(m.id); pend.delete(m.id); m.error ? p.ko(new Error(m.error.message + ' — CDP ' + p.method)) : p.ok(m.result); return; }
+    // Erreurs de console/exceptions de la page (ex. SyntaxError au chargement d'une scène,
+    // invisible pour film.errors) — les interceptions du moteur sont filtrées plus bas.
+    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error')
+      consoleErrs.push(m.params.args.map((a) => a.value ?? a.description ?? a.type).join(' '));
+    if (m.method === 'Runtime.exceptionThrown')
+      consoleErrs.push((m.params.exceptionDetails.exception && m.params.exceptionDetails.exception.description) || m.params.exceptionDetails.text);
   };
   const call = (method, params = {}) => new Promise((ok, ko) => { pend.set(++seq, { ok, ko, method }); ws.send(JSON.stringify({ id: seq, method, params })); });
 
   try {
     await call('Page.enable');
+    await call('Runtime.enable'); // console + exceptions de la page
     await call('Page.navigate', { url });
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; i < 150; i++) {
@@ -103,6 +114,7 @@ async function main() {
         times.push(s.start + 0.05);                       // premier plan (transition en cours)
         times.push(s.start + Math.min(0.8, s.dur * 0.5)); // transition passée
         times.push(s.start + s.dur * 0.6);                // plan établi
+        times.push(s.start + s.dur - 0.05);              // fin de scène (chute, vidange)
       }
       times.push(END - 0.05);
       times = [...new Set(times.map((t) => +t.toFixed(2)))].sort((a, b) => a - b);
@@ -150,13 +162,16 @@ async function main() {
 
     // Rendre chaque instant → PNG (les erreurs de render partent dans film.errors)
     fs.mkdirSync(path.join(dir, 'qa'), { recursive: true });
+    const qadir = path.join(dir, 'qa');
+    for (const f of fs.existsSync(qadir) ? fs.readdirSync(qadir) : []) // purge des passes précédentes
+      if (/\.(png|jpg)$/.test(f)) fs.unlinkSync(path.join(qadir, f));
     const rows = [];
     const sceneAt = (t) => scenes.find((s) => t >= s.start && t < s.start + s.dur) || scenes[scenes.length - 1];
     for (let i = 0; i < times.length; i++) {
       const t = times[i];
       await call('Runtime.evaluate', { expression: 'film.render(' + t + ')' });
-      const shot = await call('Page.captureScreenshot', { format: 'png' });
-      fs.writeFileSync(path.join(dir, 'qa', 't' + String(t).replace('.', '_') + '.png'), Buffer.from(shot.data, 'base64'));
+      const shot = await call('Page.captureScreenshot', jpg ? { format: 'jpeg', quality: 85 } : { format: 'png' });
+      fs.writeFileSync(path.join(dir, 'qa', 't' + String(t).replace('.', '_') + (jpg ? '.jpg' : '.png')), Buffer.from(shot.data, 'base64'));
       if (stats) {
         const r = await call('Runtime.evaluate', { expression: 'window.__pxStats(\'' + shot.data + '\')', awaitPromise: true, returnByValue: true });
         const s = JSON.parse(r.result.value);
@@ -170,7 +185,9 @@ async function main() {
     // Verdict : film.errors (init + render, dédupliqué par le moteur)
     const errs = JSON.parse((await call('Runtime.evaluate', { expression: 'JSON.stringify(film.errors || [])', returnByValue: true })).result.value);
     await ws.close();
-    console.log('\n' + times.length + ' instants → ' + path.join(dir, 'qa') + path.sep + '*.png (' + scenes.length + ' scènes, ' + END.toFixed(1) + ' s, ' + W + '×' + H + ')');
+    console.log('\n' + times.length + ' instants → ' + path.join(dir, 'qa') + path.sep + '*' + (jpg ? '.jpg' : '.png') + ' (' + scenes.length + ' scènes, ' + END.toFixed(1) + ' s, ' + W + '×' + H + ')');
+    const pageErrs = [...new Set(consoleErrs)].filter((e) => !/^(init|render) \S+ : /.test(e)); // déjà dans film.errors
+    if (pageErrs.length) { console.error('CONSOLE :\n' + pageErrs.map((e) => '  ' + e).join('\n')); process.exitCode = 1; }
     if (stats) {
       console.log('STATS  t  scène  lum  fond%  main%  second%  accent%  accent@(x,y)');
       for (const r of rows)
