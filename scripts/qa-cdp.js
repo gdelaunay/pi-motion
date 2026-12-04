@@ -9,8 +9,9 @@
  *
  * Output: <dir>/qa/*.png (or .jpg) + film.errors + console errors.
  * Exit code 1 on error. Previous instants are purged (qa/ starts from scratch).
- * --stats: additionally, text stats per instant (luminance, coverage per palette
- *   color, blank-frame detection) — for models without vision.
+ * --stats: additionally, text stats per instant (luminance, content % — pixels differing
+ *   from ground in luminance, coverage per palette color, near-uniform frame notice)
+ *   — for models without vision.
  * --jpg: JPEG (quality 85) instead of PNG — lighter to read in context.
  * Requirements: Node ≥ 22 (native WebSocket) + Chrome/Edge. ffmpeg not required.
  */
@@ -137,17 +138,21 @@ async function main() {
           const pal = {};
           for (const k of ['ground', 'main', 'second', 'accent']) pal[k] = conv(css.getPropertyValue('--' + k).trim());
           const near = (p, col) => col && Math.abs(p[0] - col[0]) <= 48 && Math.abs(p[1] - col[1]) <= 48 && Math.abs(p[2] - col[2]) <= 48;
+          const gl = pal.ground ? 0.2126 * pal.ground[0] + 0.7152 * pal.ground[1] + 0.0722 * pal.ground[2] : null; // ground luminance — content is judged by Δlum, robust for dark monochrome palettes
           const d = x.getImageData(0, 0, c.width, c.height).data;
-          let n = 0, lum = 0, ax = 0, ay = 0, acc = 0;
+          let n = 0, lum = 0, ax = 0, ay = 0, acc = 0, cont = 0;
           const cov = { ground: 0, main: 0, second: 0, accent: 0 };
           for (let y = 0; y < c.height; y += 2) for (let xx = 0; xx < c.width; xx += 2) {
             const i = (y * c.width + xx) * 4, p = [d[i], d[i + 1], d[i + 2]];
             n++;
-            lum += 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
+            const pl = 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
+            lum += pl;
+            if (gl !== null && Math.abs(pl - gl) > 16) cont++; // pixels that differ from ground in luminance
             for (const k of Object.keys(cov)) if (near(p, pal[k])) { cov[k]++; if (k === 'accent') { acc++; ax += xx; ay += y; } }
           }
           ok(JSON.stringify({
             lum: +(lum / n / 255).toFixed(3),
+            cont: +(cont / n * 100).toFixed(2),
             ground: +(cov.ground / n * 100).toFixed(1),
             main: +(cov.main / n * 100).toFixed(1),
             second: +(cov.second / n * 100).toFixed(1),
@@ -175,7 +180,7 @@ async function main() {
         const r = await call('Runtime.evaluate', { expression: 'window.__pxStats(\'' + shot.data + '\')', awaitPromise: true, returnByValue: true });
         const s = JSON.parse(r.result.value);
         const sc = sceneAt(t), frac = sc ? (t - sc.start) / sc.dur : 1;
-        const dead = frac > 0.3 && s.ground > 99 && s.main + s.second + s.accent < 0.5; // a fade-in at scene start is legitimate
+        const dead = frac > 0.3 && s.cont < 0.5; // a fade-in at scene start is legitimate; Δlum vs ground is robust for dark films
         rows.push(Object.assign({ t, scene: sc ? sc.id : '?', dead }, s));
       }
       process.stdout.write('\r✓ ' + (i + 1) + '/' + times.length);
@@ -188,13 +193,13 @@ async function main() {
     const pageErrs = [...new Set(consoleErrs)].filter((e) => !/^(init|render) \S+ : /.test(e)); // already in film.errors
     if (pageErrs.length) { console.error('CONSOLE:\n' + pageErrs.map((e) => '  ' + e).join('\n')); process.exitCode = 1; }
     if (stats) {
-      console.log('STATS  t  scene  lum  ground%  main%  second%  accent%  accent@(x,y)');
+      console.log('STATS  t  scene  lum  cont%  ground%  main%  second%  accent%  accent@(x,y)');
       for (const r of rows)
         console.log('  ' + r.t.toFixed(2).padStart(6) + '  ' + r.scene.padEnd(12) + '  ' + r.lum.toFixed(2) + '  ' +
-          String(r.ground).padStart(5) + '  ' + String(r.main).padStart(5) + '  ' + String(r.second).padStart(5) + '  ' +
-          String(r.accent).padStart(5) + '  ' + (r.accentAt ? r.accentAt.join(',') : '—') + (r.dead ? '  ⚠ blank' : ''));
+          String(r.cont).padStart(5) + '  ' + String(r.ground).padStart(5) + '  ' + String(r.main).padStart(5) + '  ' + String(r.second).padStart(5) + '  ' +
+          String(r.accent).padStart(5) + '  ' + (r.accentAt ? r.accentAt.join(',') : '—') + (r.dead ? '  ~ uniforme' : ''));
       const deads = rows.filter((r) => r.dead);
-      if (deads.length) console.log('⚠ nearly blank, to check (fades/clean shots are legitimate): ' + deads.map((r) => r.scene + '@' + r.t + 's').join(', '));
+      if (deads.length) console.log('info: frames quasi uniformes (souvent voulues — films abstraits, respirations) : ' + deads.map((r) => r.scene + '@' + r.t + 's').join(', '));
     }
     if (errs.length) {
       console.error('ERRORS:\n' + errs.map((e) => '  ' + e).join('\n'));
@@ -206,7 +211,8 @@ async function main() {
     try { await ws.close(); } catch {}
     chrome.kill();
     await new Promise((r) => chrome.on('exit', r));
-    fs.rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    // Windows often hasn't released the profile files yet when Chrome exits — best effort, silent.
+    try { fs.rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
   }
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });

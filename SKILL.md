@@ -47,8 +47,8 @@ All paths below are relative to this skill folder.
      lists the errors caught per scene (known pitfalls in
      `references/techniques.md`). One pass ≈ 1.5 s.
    - **Model without vision**: `node scripts/qa-cdp.js <dir> auto --stats` —
-     text stats per instant (luminance, coverage per palette color, nearly
-     blank frames). Iterate on `film.errors` + those stats; NEVER write a custom
+     text stats per instant (luminance, content %, coverage per palette color,
+     near-uniform frames — informational, often intentional in abstract films). Iterate on `film.errors` + those stats; NEVER write a custom
      image analysis script. The aesthetic verdict belongs to the user (they open `player.html`).
    - **Browser harness**: interactive debugging only — poke a precise state via
      `film.render(12.5)` + `browser_execute_js`, read `browser_console`. It uses the
