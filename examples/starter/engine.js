@@ -27,7 +27,14 @@
 
   // ---------- DOM ----------
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const h = (html) => { const tpl = document.createElement('template'); tpl.innerHTML = html.trim(); return tpl.content.firstElementChild; };
+  // Plusieurs racines → on enveloppe : rien n'est jamais perdu silencieusement.
+  const h = (html) => {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html.trim();
+    const roots = [...tpl.content.childNodes].filter((n) => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()));
+    if (roots.length === 1 && roots[0].nodeType === 1) return roots[0];
+    const div = document.createElement('div'); div.append(...roots); return div;
+  };
 
   // ---------- Texte ----------
   // Effet de frappe : combien de caractères sont visibles à l'instant t
@@ -38,6 +45,19 @@
 
   // Les mots arrivent un par un depuis la droite
   const TextFx = {
+    // Découpe un texte en lettres : renvoie les <span class="char"> ; l'animation
+    // des lettres reste à la charge de la scène, depuis t seul (espaces = nbsp).
+    letters(el) {
+      if (!el._lts) {
+        const chars = [...el.textContent.trim()];
+        el.textContent = '';
+        el._lts = chars.map((ch) => {
+          const s = document.createElement('span'); s.className = 'char'; s.textContent = ch === ' ' ? '\u00A0' : ch; el.append(s); return s;
+        });
+      }
+      return el._lts;
+    },
+
     fadeFromRight(el, t, t0, { stagger = 0.11, dur = 0.5, dx = 30 } = {}) {
       if (!el._words) {
         const words = el.textContent.trim().split(/\s+/);
@@ -90,7 +110,13 @@
       stage.style.width = kit.W + 'px';
       stage.style.height = kit.H + 'px';
       let acc = 0;
-      const scenes = cfg.scenes.map((s) => { const o = { ...s, start: acc, def: defs[s.id] }; acc += s.dur; return o; });
+      // enter : 'push' | { kind, dir, at, dur } — dir inverse le sens (push/wipe),
+      // at déplace le centre (iris, en %), dur = durée propre à la scène.
+      const scenes = cfg.scenes.map((s) => {
+        const e = typeof s.enter === 'string' ? { kind: s.enter } : s.enter;
+        const o = { ...s, start: acc, def: defs[s.id], enter: e && e.kind ? e.kind : null, enterOpt: e || {}, enterDur: e && e.dur };
+        acc += s.dur; return o;
+      });
       const END = acc;
       await document.fonts.ready;
 
@@ -107,24 +133,25 @@
         s.layer.dataset.scene = s.id;
         stage.append(s.layer);
         s.kit = Object.assign(Object.create(kit), { stage: s.layer, dur: s.dur, start: s.start });
-        if (!s.def) { note('init', s.id, 'scène introuvable'); continue; }
+        if (!s.def) { note('init', s.id, 'scène introuvable — déclarée dans player.html ? scenes/' + s.id + '.js se charge-t-il sans erreur de syntaxe (voir console) ?'); continue; }
         try { if (s.def.init) await s.def.init(s.kit); } catch (e) { note('init', s.id, e); }
       }
 
-      // Transitions d'entrée entre scènes, p va de 0 à 1
+      // Transitions d'entrée entre scènes, p va de 0 à 1 (o = options par scène)
       const TD = cfg.transition || 0.6;
       const enter = {
         fade: (cur, prev, p) => { cur.style.opacity = p; },
-        push: (cur, prev, p) => { cur.style.transform = 'translateX(' + (1 - p) * 100 + '%)'; prev.style.transform = 'translateX(' + -p * 100 + '%)'; },
-        wipe: (cur, prev, p) => { cur.style.clipPath = 'inset(0 ' + (1 - p) * 100 + '% 0 0)'; },
-        iris: (cur, prev, p) => { cur.style.clipPath = 'circle(' + p * 72 + '% at 50% 50%)'; },
+        push: (cur, prev, p, o) => { const d = o.dir || 1; cur.style.transform = 'translateX(' + d * (1 - p) * 100 + '%)'; prev.style.transform = 'translateX(' + -d * p * 100 + '%)'; },
+        wipe: (cur, prev, p, o) => { cur.style.clipPath = 'inset(0 ' + ((o.dir || 1) > 0 ? (1 - p) * 100 + '% 0 0' : '0 0 ' + (1 - p) * 100 + '%'); },
+        iris: (cur, prev, p, o) => { const at = o.at || [50, 50]; cur.style.clipPath = 'circle(' + p * 72 + '% at ' + at[0] + '% ' + at[1] + '%)'; },
       };
 
       const render = (t) => {
         t = clamp(t, 0, END - 1e-4);
         const i = scenes.findLastIndex((s) => t >= s.start);
         const cur = scenes[i];
-        const inTrans = cur.enter && i > 0 && t - cur.start < TD;
+        const TDs = cur.enterDur || TD;
+        const inTrans = cur.enter && i > 0 && t - cur.start < TDs;
         const prev = inTrans ? scenes[i - 1] : null;
         for (const s of scenes) {
           const on = s === cur || s === prev;
@@ -133,7 +160,7 @@
           Object.assign(s.layer.style, { opacity: '', transform: '', clipPath: '', zIndex: s === cur ? 2 : 1 });
           try { s.def && s.def.render(t - s.start, s.kit); } catch (e) { note('render', s.id, e); }
         }
-        if (prev) enter[cur.enter](cur.layer, prev.layer, eio((t - cur.start) / TD));
+        if (prev) enter[cur.enter](cur.layer, prev.layer, eio((t - cur.start) / TDs), cur.enterOpt);
       };
 
       // ---------- Lecteur : lecture, pause, barre de temps, son ----------

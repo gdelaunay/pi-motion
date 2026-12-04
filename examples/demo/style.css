@@ -43,6 +43,7 @@ html, body { margin: 0; height: 100%; background: #1b1d1c; color: #eee; font-fam
 .tag { font-size: 26px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .12em }
 .mono { font-family: var(--mono) }
 .word { display: inline-block } /* mots découpés par TextFx */
+.char { display: inline-block } /* lettres découpées par TextFx.letters */
 
 /* Fenêtre d'outil (terminal, éditeur, navigateur…) */
 .win { position: absolute; background: var(--paper); border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.14), 0 0 0 2px var(--rule) }
