@@ -122,7 +122,9 @@ try {
   const t0 = Date.now();
   for (let i = 0; i < frames; i++) {
     await call('Runtime.evaluate', { expression: 'film.render(' + (i / fps) + ')' });
-    const shot = await call('Page.captureScreenshot', { format: 'png', omitBackground: format === 'alpha' });
+    // optimizeForSpeed: same pixels, faster libpng compression — 2.5-3x on 1080p
+    // (the encode is the whole cost: the render itself is ~2 ms/frame).
+    const shot = await call('Page.captureScreenshot', { format: 'png', omitBackground: format === 'alpha', optimizeForSpeed: true });
     const buf = Buffer.from(shot.data, 'base64');
     if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r)); // 1080p PNGs: let ffmpeg breathe
     if (i % 15 === 0) process.stdout.write(`\rcapture ${i + 1}/${frames} (${(((Date.now() - t0) / 1000) / Math.max(1, i)).toFixed(1)} s/frame)`);

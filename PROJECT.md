@@ -50,7 +50,10 @@ musique synthétisée calée sur la timeline (`T.<scène>` se recale seule).
   piloté en CDP brut sur le WebSocket natif de Node (≥ 22) : zéro dépendance npm, **son
   inclus** (partition rendue hors ligne via OfflineAudioContext, WAV par `audio.js
   renderWav()` → mux ffmpeg). `--disable-gpu` : le readback GPU était le bottleneck
-  (870 → 60 ms par image 1080p, ×14) — 30 s de film ≈ 1 min de capture. Playwright
+  (870 → 60 ms par image 1080p, ×14) — 30 s de film ≈ 1 min de capture. Le coût restant
+  est l'encodage PNG de la capture, pas le rendu (≈ 2 ms/frame) : `optimizeForSpeed`
+  (mêmes pixels, compression libpng rapide) fait passer `skill-demo` de 132 à 82 ms par
+  image et un film dense à halos de 481 à 162 ms. Playwright
   (`export-mp4.js`) garde le fallback si aucun Chrome/Edge local ; non testé en local.
 - **QA : headless aussi.** `scripts/qa-cdp.js` réutilise le lanceur de l'export
   (profil vierge, CDP brut) : instants clés en PNG + lecture de `film.errors`, ~1,5 s
