@@ -1,0 +1,45 @@
+# Catalogue de techniques
+
+Niveau d'ambition par scène, du prouvé au faisable. Le code des techniques prouvées vit dans
+`examples/demo/scenes/` (surtout `lab.js`, « la boîte à outils »).
+
+## Couvert par la démo (à copier/adapter directement)
+
+Entrées « glisse et se pose » (`W.enter`), dépasse-puis-revient (`eob`), texte mot à mot
+(`TextFx`), frappe clavier (`typist`), compteur (`count`), balle qui rebondit, trait qui se
+dessine, morphing cercle→carré→fleur, barres/anneaux, confettis, carte qui se retourne en 3D,
+écrasement/étirement avec traînée, parallaxe, zoom caméra, 4 transitions (`fade`, `push`,
+`wipe`, `iris`), musique + bruitages calés sur l'image.
+
+## Faisable en plus (niveau produit fini)
+
+- **Illustration** : vraies scènes SVG (paysages, machines en coupe) avec lumière/ombres/textures ;
+  styles au choix (papier découpé, gouache, blueprint, pixel art, lino).
+- **Caméra** : travellings, plan-séquence continu, couches de profondeur à vitesses différentes.
+- **Transformations** : morphing continu d'une forme en une autre, objet qui en devient un autre sans coupure.
+- **Mouvements vivants** : anticipation, rebond et stabilisation, écrasement à l'impact,
+  trajectoires en arc, flou sur les objets rapides.
+- **Boucles d'effets** : fumée, pluie, feuilles, nuées d'oiseaux, particules, eau.
+- **Typo animée** : texte qui se divise, devient l'objet qu'il nomme, soulignés dessinés main.
+- **Data** : chiffres, graphiques qui se construisent, jauges, cartes avec trajets.
+- **Interface simulée** : curseur qui clique, menus, saisie, zoom sur le détail.
+- **2,5D** : cartes retournées, perspective CSS, profondeur simulée.
+
+## Faibles (à éviter ou à maquiller)
+
+Vraie 3D, photoréalisme, acting de personnage en gros plan, images/vidéo générées par IA,
+voix off. Pas d'images piquées sur le web (droits) : les visuels sont produits en code (SVG,
+captures du produit, matplotlib en option) ou fournis par le client.
+
+## Idiomes rapides
+
+```js
+// Entrée posée
+W.enter(el, t, 0.2, 80);
+// Dépasse puis revient (carte, modale)
+const p = eob(seg(t, 0.2, 1.1));
+// Particules/poussière déterministes
+const r = rng(i + 1); // positions fixes ; clignotement : eo((t * 0.8 + i * 0.37) % 1)
+// Le fond ne tient jamais en place
+W.drift(grid, t);
+```

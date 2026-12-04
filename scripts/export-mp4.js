@@ -1,17 +1,18 @@
 /*
  * Export MP4 image par image (sans le son).
  * Prérequis : Node, `npm i playwright` (+ `npx playwright install chromium`), ffmpeg.
- * Usage : node export-mp4.js [fps=30] [sortie=film.mp4]
+ * Usage : node export-mp4.js [dossier=. ] [fps=30] [sortie=film.mp4]
  */
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
 
 (async () => {
-  const fps = +(process.argv[2] || 30), outFile = process.argv[3] || 'film.mp4';
+  const dir = path.resolve(process.argv[2] || '.');
+  const fps = +(process.argv[3] || 30), outFile = process.argv[4] || 'film.mp4';
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1920, height: 1136 } });
-  await page.goto('file://' + path.join(__dirname, 'player.html'));
+  await page.goto('file://' + path.join(dir, 'player.html'));
   await page.waitForSelector('body[data-ready="1"]');
   await page.addStyleTag({ content: '#viewport{bottom:0!important} #controls{display:none} #stage{transform:none!important}' });
   await page.setViewportSize({ width: 1920, height: 1080 });

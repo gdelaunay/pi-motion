@@ -1,6 +1,6 @@
 /*
- * SQUELETTE DE SCÈNE — copie-moi dans scenes/<ton-nom>.js, déclare-le dans
- * player.html, puis référence-le dans film.js : { id: '<ton-nom>', dur: 5 }.
+ * SQUELETTE DE SCÈNE — généré par scripts/new-film.js (scaffold). Contrat : déclare
+ * l'id dans film.js : { id: '<ton-nom>', dur: 5 }. API complète : references/api.md du skill.
  * Règle d'or : render(t) reconstruit toute l'image depuis t SEUL — pas de
  * timer, pas de transition CSS, pas d'état qui s'accumule entre les images.
  */

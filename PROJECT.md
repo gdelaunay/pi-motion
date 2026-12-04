@@ -15,12 +15,13 @@ musique, QA automatique, export).
 
 | Entrée | Rôle |
 |---|---|
-| `README.md` | Doc utilisateur du framework (API, montage, musique, export) |
-| `engine.js`, `audio.js`, `widgets.js`, `style.css` | Le noyau (runtime) |
-| `player.html`, `film.js`, `score.js`, `scenes/` | Projet starter qui tourne tel quel (`scenes/_template.js` = squelette) |
-| `export-mp4.js` | Export vidéo image par image (Node + Playwright + ffmpeg) |
-| `examples/demo/` | **La démo originale de Claude, copie complète et autonome** — 6 scènes, le meilleur référentiel de ce que le moteur sait faire |
-| `references/claude-motion-capacites.md` | Capacités déclarées de Claude Motion (exploration, génération d'assets, scénario, limites) |
+| `SKILL.md` | Instructions du skill — le workflow complet (explorer → storyboard → scènes → musique → QA → export) |
+| `assets/kit/` | Le moteur copié dans chaque film : `engine.js`, `audio.js`, `widgets.js`, `style.css`, templates (`player.html`, `score.js`, `scenes/_template.js`) |
+| `scripts/` | `new-film.js` (scaffold), `qa.js` (QA sans harness), `pack.js` (standalone.html), `export-mp4.js` (MP4) |
+| `references/` | `api.md` (doc d'authoring), `techniques.md` (catalogue), `claude-motion-capacites.md` (capacités d'origine) |
+| `examples/starter/` | Film starter complet (2 scènes), tel que produit par le scaffold |
+| `examples/demo/` | **La démo originale, copie complète et autonome** — 6 scènes, le meilleur référentiel de ce que le moteur sait faire |
+| `README.md` | Doc du dépôt + démarrage rapide sans pi |
 
 ## Architecture du concept (à la Motion/Remotion)
 
@@ -54,9 +55,8 @@ musique synthétisée calée sur la timeline (`T.<scène>` se recale seule).
 ## Roadmap
 
 1. ✅ Noyau extrait + starter fonctionnel + démo importée + capacités documentées
-2. ⬜ `scripts/pack.js` — export `standalone.html` (concat + inline CSS + minify via esbuild
-   si dispo, fonts base64 en option)
-3. ⬜ Skill `pi-motion/` : SKILL.md (workflow : explorer → référencer → storyboard →
-   scènes → musique → QA boucle browser via `render(t)` → export) + kit en assets + scripts
+2. ✅ `scripts/pack.js` — export `standalone.html` (concat + inline ; minify via esbuild si dispo)
+3. ✅ Skill : `SKILL.md` (workflow : explorer → storyboard → scènes → musique → QA à 3 niveaux →
+   export) + kit en `assets/` + scripts (`new-film.js`, `qa.js` fallback sans harness)
 4. ⬜ (optionnel) package pi pour publication (`pi install`), license MIT
 
