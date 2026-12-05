@@ -1,12 +1,34 @@
+<div align="center">
+
 # pi-motion
 
-![preview](media/preview.png)
+**Générer des films motion design avec l'agent pi — storyboard, scènes, musique synthétisée, QA déterministe et export.**
 
-Skill du coding agent **pi** : générer des films motion design — storyboard, scènes,
-musique synthétisée, QA, export. HTML/CSS/JS pur : zéro dépendance, zéro build, et chaque
-image est une fonction pure du temps (`render(t)`).
+[![npm](https://img.shields.io/npm/v/pi-motion?color=98971a)](https://www.npmjs.com/package/pi-motion)
+[![Node](https://img.shields.io/badge/node-%E2%89%A5%2022-b8bb26)](https://nodejs.org)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-*English : [README.md](README.md).*
+[**English**](README.md) · [**Changelog**](CHANGELOG.md)
+
+</div>
+
+---
+
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/gdelaunay/pi-motion/main/media/preview.gif" alt="démo pi-motion" width="480" />
+
+*Un film en 6 scènes généré par le skill — [démo complète](skills/pi-motion/examples/demo/player.html).*
+
+</div>
+
+Le moteur est du HTML/CSS/JS **pur** : zéro dépendance, zéro build, chaque image est une fonction pure du temps (`render(t)`). Les films sont produits en code — SVG, dataviz, captures produit — jamais d'imagerie générée par IA.
+
+- **Un film = un dossier** — on ouvre `player.html` en double-clic, sans serveur ni build.
+- **QA déterministe** — les instants clés de chaque scène rendus en PNG par un Chrome headless dédié (~1,5 s par passe), plus collecte des erreurs par scène.
+- **Exports à la demande** — MP4 avec son, GIF, MOV transparent (ProRes 4444), ou un fichier HTML unique et lisible.
+- **Tous les formats** — 16:9 par défaut, presets 9:16 / 1:1 / 4:5 au scaffolding.
+- **Zéro npm install** — Node ≥ 22 + un Chrome/Edge local (+ ffmpeg pour la vidéo) ; Playwright en repli optionnel.
 
 ## Installation
 
@@ -15,18 +37,7 @@ pi install npm:pi-motion
 ```
 
 ou depuis git : `pi install git:github.com/gdelaunay/pi-motion@v1.0.0`.
-Puis simplement demander : « fais-moi un film motion design de mon projet ».
-
-## Fonctionnalités
-
-- **Un film = un dossier** — on ouvre `player.html` en double-clic, sans serveur ni build.
-- **QA déterministe** — les instants clés de chaque scène rendus en PNG par un Chrome
-  headless dédié (~1,5 s par passe), plus collecte des erreurs par scène.
-- **Exports à la demande** — MP4 avec son, GIF, MOV transparent (ProRes 4444), ou un
-  fichier HTML unique et lisible.
-- **Tous les formats** — 16:9 par défaut, presets 9:16 / 1:1 / 4:5 au scaffolding.
-- **Zéro npm install** — Node ≥ 22 + un Chrome/Edge local (+ ffmpeg pour la vidéo) ;
-  Playwright en repli optionnel.
+Puis simplement demander : *« fais-moi un film motion design de mon projet »*.
 
 ## Utilisation autonome (sans pi)
 
@@ -40,7 +51,7 @@ node scripts/qa-cdp.js ../mon-film                           # QA : instants PNG
 node scripts/export-cdp.js ../mon-film 30 film.mp4           # MP4 (avec le son)
 ```
 
-Démo : ouvrir `examples/demo/player.html` (double-clic) — un film en 6 scènes.
+Démo : `examples/demo/player.html` — un film en 6 scènes, à ouvrir en double-clic.
 
 ## Structure
 
