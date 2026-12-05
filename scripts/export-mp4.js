@@ -47,9 +47,13 @@ if (probe.error || probe.status !== 0)
   const ff = spawn(FFMPEG, ['-y', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-', ...vcodec, vid],
     { stdio: ['pipe', 'inherit', 'inherit'] });
   const frames = Math.max(1, Math.round(END * fps));
+  // Same fast PNG path as export-cdp.js: Playwright's page.screenshot does not expose
+  // optimizeForSpeed, so go through a raw CDP session (Chromium-only, which this is).
+  const cdp = await page.context().newCDPSession(page);
   for (let i = 0; i < frames; i++) {
     await page.evaluate((t) => film.render(t), i / fps);
-    ff.stdin.write(await page.screenshot({ type: 'png', omitBackground: format === 'alpha' }));
+    const shot = await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, omitBackground: format === 'alpha' });
+    ff.stdin.write(Buffer.from(shot.data, 'base64'));
     if (i % fps === 0) process.stdout.write(`\r${(i / fps).toFixed(0)} / ${END.toFixed(0)} s`);
   }
   ff.stdin.end();
