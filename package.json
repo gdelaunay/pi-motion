@@ -1,7 +1,7 @@
 {
   "name": "pi-motion",
   "version": "1.0.0",
-  "description": "Motion-design films as pure HTML/CSS/JS: deterministic render(t) engine, synthesized music, QA and export scripts. Pi skill, works standalone.",
+  "description": "Motion-design films for the pi agent — scenes, music, QA and export.",
   "license": "MIT",
   "author": "gdelaunay",
   "engines": {
