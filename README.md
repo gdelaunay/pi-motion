@@ -74,7 +74,6 @@ Demo: `examples/demo/player.html` — a 6-scene film, open it by double-click.
 | `references/` | `api.md` (authoring doc), `techniques.md` (ambition catalog) |
 | `examples/demo/` | 6-scene demo, the visual reference |
 
-Player console: `film.render(12.5)` jumps to instant 12.5 s; `film.END`; `film.scenes`.
 
 ## License
 

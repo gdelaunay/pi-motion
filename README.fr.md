@@ -69,7 +69,6 @@ Démo : `examples/demo/player.html` — un film en 6 scènes, à ouvrir en doubl
 | `references/` | `api.md` (doc d'authoring), `techniques.md` (catalogue d'ambition) |
 | `examples/demo/` | Démo en 6 scènes, la référence visuelle |
 
-Console du lecteur : `film.render(12.5)` saute à l'instant 12,5 s ; `film.END` ; `film.scenes`.
 
 ## Licence
 
