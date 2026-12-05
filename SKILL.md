@@ -36,6 +36,11 @@ All paths below are relative to this skill folder.
 5. **Music** (`score.js`): sync on `T.<scene>`, sound effects on the action (`S.fx('pop', T.intro + 1.4)`).
    Level: aim for a peak ≈ 0.7 — measure with `node scripts/peak.js <dir>`, then
    `S.master({ gain: 20·log10(0.7/peak) })` (dB).
+   Once the video is exported, a level change **never** needs a re-render: `master` is a
+   global linear gain, so fix the existing file by copying the video track and re-encoding
+   only the audio —
+   `ffmpeg -y -i film.mp4 -c:v copy -af volume=-2dB -c:a aac -b:a 192k out.mp4`
+   (2 s instead of ~4 min per minute of film).
 6. **QA loop** — four levels, in order of preference:
    - **`node scripts/qa-cdp.js <dir>`** (the best): dedicated headless Chrome,
      **invisible** (throwaway blank profile — the user's browser is not
