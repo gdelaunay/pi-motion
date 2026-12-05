@@ -47,7 +47,6 @@ Or just open `examples/demo/player.html` (double-click) to see the 6-scene demo 
 | `scripts/` | `new-film.js` (scaffold), `qa-cdp.js` (QA through a dedicated headless Chrome), `qa.js` (Playwright QA fallback), `pack.js` (standalone.html, readable), `export-cdp.js` (video through a dedicated headless Chrome), `export-mp4.js` (Playwright fallback), `peak.js` (audio level measurement) |
 | `references/` | `api.md` (authoring doc), `techniques.md` (ambition catalog) |
 | `examples/demo/` | 6-scene demo, the visual reference for what the engine can do — loads `engine.js`/`audio.js`/`widgets.js` straight from `assets/kit/`, only keeps its own presentation layer (`player.html`, `style.css`, scenes) |
-| `PROJECT.md` | Project state, decisions, roadmap (French) |
 
 ## Installing as a pi skill
 
