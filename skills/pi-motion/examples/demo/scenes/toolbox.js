@@ -1,11 +1,11 @@
-// Scene 3 — The workshop (8.7 s): six stations in a row, the camera slides from one to the next.
+// Scene 3 - The workshop (10.15 s): seven stations in a row, the camera slides from one to the next.
 (() => {
   const { seg, eo, eio, eob, lerp, clamp, clamp01, rng } = kit;
 
   const D = 1.45;        // time spent on each station
   const X = 1440;        // gap between two stations
-  const N = 6;
-  const TITLES = ['Trace and trajectory', 'Shape morphing', 'Animated data', 'Particles', '3D card flip', 'Squash and stretch'];
+  const N = 7;
+  const TITLES = ['Trace and trajectory', 'Shape morphing', 'Animated data', 'Particles', '3D card flip', 'Squash and stretch', 'Camera moves'];
 
   kit.scene('toolbox', {
     init(kit) {
@@ -53,6 +53,20 @@
         [0.32, 0.2, 0.1].map((o) => '<div class="tb-ghost" style="' + ballCss + ';opacity:' + o + '"></div>').join('') +
         '<div class="tb-ball" style="' + ballCss + '"></div>';
 
+      // 6 - the camera does the talking: a small landscape, swept by the full-frame camera
+      const s6 = '<div style="position:absolute;inset:0">' +
+          '<div class="tb-cam-far" style="position:absolute;inset:0;background-image:radial-gradient(circle, var(--soft) 0 9px, transparent 11px);background-size:150px 150px;opacity:.7"></div>' +
+          '<svg viewBox="0 0 900 520" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">' +
+            '<circle cx="655" cy="125" r="52" style="fill:var(--accent)"/>' +
+            '<path d="M-20 330 L250 175 L430 330 Z" style="fill:var(--soft)"/>' +
+            '<path d="M330 330 L520 120 L790 330 Z" style="fill:var(--main)"/>' +
+            '<path d="M487 173 L520 120 L553 173 L537 158 L520 172 L503 158 Z" style="fill:var(--paper)"/>' +
+            '<path d="M520 120 L520 78" style="stroke:var(--second);stroke-width:7;stroke-linecap:round"/>' +
+            '<path d="M520 78 L565 92 L520 106 Z" style="fill:var(--accent)"/>' +
+            '<rect x="0" y="328" width="900" height="4" style="fill:var(--rule)"/>' +
+          '</svg>' +
+        '</div>';
+
       const panel = (i, inner) => '<div style="position:absolute;left:' + (i * X + 510) + 'px;top:196px;width:900px;height:520px;border-radius:28px;' +
         'background:var(--paper);box-shadow:0 0 0 2px var(--rule), 0 24px 55px rgba(37,47,61,.14);overflow:hidden">' +
         '<div style="position:absolute;inset:40px">' + inner + '</div></div>' +
@@ -61,11 +75,13 @@
         '<div class="tb-label" style="font-size:40px;font-weight:600;letter-spacing:-.02em;margin-top:12px">' + TITLES[i] + '</div></div>';
 
       kit.stage.append(kit.h('<div class="ground">' +
+        '<div class="tb-cam-full" style="position:absolute;inset:0;will-change:transform">' +
         '<div class="grid tb-grid"></div>' +
         '<div class="tb-far" style="position:absolute;left:0;top:0;width:7200px;height:1080px;' +
           'background-image:radial-gradient(circle, var(--soft) 0 11px, transparent 13px);background-size:190px 190px;opacity:.65"></div>' +
         '<div class="tb-world" style="position:absolute;left:0;top:0;width:9600px;height:1080px;transform-origin:0 0">' +
-          [s0, s1, s2, s3, s4, s5].map((s, i) => panel(i, s)).join('') +
+          [s0, s1, s2, s3, s4, s5, s6].map((s, i) => panel(i, s)).join('') +
+        '</div>' +
         '</div>' +
         '<div class="words" style="left:126px;top:90px;width:1200px"><p class="tag">The workshop</p></div>' +
         '<div class="tb-rail" style="position:absolute;left:0;right:0;bottom:96px;display:flex;justify-content:center;gap:16px">' +
@@ -81,6 +97,7 @@
         bars: qa('.tb-bar'), ring: q('.tb-ring'), pct: q('.tb-pct'), num: q('.tb-num'),
         pop: q('.tb-pop'), front: q('.tb-front'), back: q('.tb-back'),
         ball: q('.tb-ball'), ghosts: qa('.tb-ghost'), labels: qa('.tb-label'), pips: qa('.tb-pip'),
+        camFull: q('.tb-cam-full'), camFar: q('.tb-cam-far'),
       });
 
       // The curve is measured once: the dot then follows it by computation
@@ -178,6 +195,20 @@
       l = L(5);
       this.ball.style.transform = this.ballAt(l);
       this.ghosts.forEach((g, i) => { g.style.transform = this.ballAt(l - 0.04 * (i + 1)); });
+
+      // ----- 6. Camera moves: the whole frame dollies, rolls, sweeps in 3D -----
+      l = L(6);
+      const back = 1 - eio(seg(l, 1.12, 1.42));                  // zoom/roll return to identity
+      const ry = -22 * eio(seg(l, 0.32, 0.62))                   // sweep left...
+                 + 40 * eio(seg(l, 0.68, 1.02))                  // ...then right...
+                 - 18 * eio(seg(l, 1.08, 1.34));                 // ...then back to zero
+      ui.camera(this.camFull, {
+        zoom: 1 + 0.16 * eio(seg(l, 0.05, 0.45)) * back,          // dolly-in on the whole frame
+        roll: Math.sin(Math.PI * seg(l, 0.45, 0.85)) * 2.5 * back, // roll there and back
+        persp: 1500, ry,
+      });
+      // hint of depth inside the landscape: the far field drifts against the sweep
+      this.camFar.style.transform = 'translateX(' + (ry * 2.4).toFixed(1) + 'px)';
     },
   });
 })();

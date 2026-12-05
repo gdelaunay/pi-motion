@@ -68,8 +68,8 @@ kit.score(function (S, T) {
   S.ticks(Array.from({ length: 30 }, (_, i) => T.scrub + 0.55 + i / 18), { vel: 17 });
 
   // ---- The workshop: a breath per tracking shot, one sound per technique ----
-  for (let i = 1; i < 6; i++) S.fx('whoosh', T.toolbox + i * 1.45 - 0.7, { dur: 0.65, vel: 44, pan: 0.25 });
-  for (let i = 0; i < 6; i++) S.fx('pop', T.toolbox + i * 1.45 - 0.35, { vel: 30, pitch: 6 });
+  for (let i = 1; i < 7; i++) S.fx('whoosh', T.toolbox + i * 1.45 - 0.7, { dur: 0.65, vel: 44, pan: 0.25 });
+  for (let i = 0; i < 7; i++) S.fx('pop', T.toolbox + i * 1.45 - 0.35, { vel: 30, pitch: 6 });
   S.fx('sparkle', T.toolbox + 1.0, { vel: 40 });
   S.fx('boing', T.toolbox + 1.45 + 0.3, { vel: 34 });
   S.fx('ding', T.toolbox + 2.9 + 0.85, { vel: 40 });
@@ -77,6 +77,8 @@ kit.score(function (S, T) {
   S.fx('sparkle', T.toolbox + 4.35 + 0.3, { vel: 40 });
   S.fx('whoosh', T.toolbox + 5.8 + 0.2, { dur: 0.5, vel: 38, into: 1 });
   [0, 0.9].forEach((d, i) => S.fx('thud', T.toolbox + 7.25 + d, { vel: 62 - i * 14 }));
+  S.fx('revswell', T.toolbox + 6 * 1.45, { dur: 0.9, vel: 26 });
+  S.fx('sparkle', T.toolbox + 6 * 1.45 + 0.75, { vel: 42 });
 
   // ---- The score: it lights up ----
   S.fx('sparkle', T.music + 0.2, { vel: 46 });

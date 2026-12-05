@@ -8,14 +8,20 @@ Ambition level per scene, from proven to feasible. The code of the proven techni
 "Slides in and settles" entrances (`ui.enter`), overshoot-then-settle (`eob`), word-by-word text
 (`TextFx`), keyboard typing (`typist`), counter (`count`), bouncing ball, self-drawing line,
 circle→square→flower morphing, bars/rings, confetti, card flipping in 3D,
-squash/stretch with a trail, parallax, camera zoom, 4 transitions (`fade`, `push`,
+squash/stretch with a trail, parallax, camera moves (`ui.camera`: dolly, roll, 3D sweep),
+4 transitions (`fade`, `push`,
 `wipe`, `iris`), music + sound effects synced to the image.
 
 ## Additionally feasible (finished-product level)
 
 - **Illustration**: real SVG scenes (landscapes, cutaway machines) with light/shadows/textures;
   any style (paper cut-out, gouache, blueprint, pixel art, linocut).
-- **Camera**: tracking shots, one continuous take, depth layers at different speeds.
+- **Camera moves** (`ui.camera`): dolly/zoom toward a subject (`ox`/`oy` on it), pan (`x`/`y`),
+  roll, and true 3D sweeps (`persp` + `ry`/`rx`) - the DOM is real geometry, the viewing angle
+  really changes, and text stays vectorial so a zoom never blurs. Apply it to an inner wrapper
+  of the scene, never the layer itself (transitions own the layer transform). Depth: 2-3 nested
+  layers translated at different rates against the same value = parallax. String several moves
+  over one station, always returning to identity so the cut stays clean.
 - **Transformations**: continuous morphing of one shape into another, an object becoming another without a cut.
 - **Living motion**: anticipation, bounce and settle, squash on impact,
   arcing trajectories, motion blur on fast objects.

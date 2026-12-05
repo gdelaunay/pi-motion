@@ -8,7 +8,7 @@ Film.start({
   scenes: [
     { id: 'open',    dur: 3.2, enter: 'fade' },
     { id: 'scrub',   dur: 4.4, enter: 'push' },
-    { id: 'toolbox', dur: 8.7, enter: 'wipe' },
+    { id: 'toolbox', dur: 10.15, enter: 'wipe' },
     { id: 'music',   dur: 4.2, enter: 'iris' },
     { id: 'export',  dur: 4.2, enter: 'push' },
     { id: 'end',     dur: 3.0, enter: 'fade' },
