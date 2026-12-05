@@ -61,7 +61,7 @@ Constants: `kit.W` and `kit.H` = the film canvas (default 1920×1080, follows `w
 4 variables at the top of `#stage` in `style.css` (`--ground`, `--main`, `--second`, `--accent`)
 recolor the whole film; the derived shades (`--paper`, `--rule`, `--soft`, `--ink2`, `--term`) follow.
 Fonts: change `--sans`, `--display`, `--mono` — the default fonts are **vendored in
-`fonts/`** (pi.dev chart: Plantin Now + Commit Mono), no external loading; drop your
+`fonts/`** (Source Serif 4 + Commit Mono, both SIL OFL 1.1 — see `fonts/LICENSES.txt`), no external loading; drop your
 own files into `fonts/` and declare them in `@font-face` at the top of `style.css`.
 The default placeholder keeps a 5th free color for scenes (sage `#A3A473`).
 

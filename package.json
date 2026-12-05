@@ -7,16 +7,23 @@
     "node": ">=22"
   },
   "keywords": [
+    "pi-package",
+    "pi-skill",
     "motion-design",
     "animation",
-    "video",
-    "pi-skill"
+    "video"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TODO/pi-motion.git"
+  },
+  "pi": {
+    "skills": ["./skills/pi-motion"],
+    "image": "https://raw.githubusercontent.com/TODO/pi-motion/main/skills/pi-motion/examples/demo/qa/preview.png",
+    "video": "https://raw.githubusercontent.com/TODO/pi-motion/main/skills/pi-motion/examples/demo/qa/preview.mp4"
+  },
   "files": [
-    "SKILL.md",
-    "assets/kit/**",
-    "scripts/**",
-    "references/**",
-    "examples/demo/**"
+    "README.md",
+    "skills/pi-motion/**"
   ]
 }
