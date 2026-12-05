@@ -17,6 +17,7 @@ const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { findBrowser } = require('./browser');
 
 async function main() {
 const dir = path.resolve(process.argv[2] || '.');
@@ -33,26 +34,6 @@ if (probe.error || probe.status !== 0)
 if (!fs.existsSync(path.join(dir, 'player.html'))) throw new Error('no player.html in ' + dir);
 const url = 'file:///' + path.join(dir, 'player.html').replace(/\\/g, '/');
 
-// --- Chrome/Edge: first binary found ---
-function findBrowser() {
-  const exe = [];
-  if (process.platform === 'win32') {
-    const roots = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].filter(Boolean);
-    for (const r of roots) exe.push(path.join(r, 'Google', 'Chrome', 'Application', 'chrome.exe'));
-    for (const r of roots.slice(0, 2)) exe.push(path.join(r, 'Microsoft', 'Edge', 'Application', 'msedge.exe'));
-  } else if (process.platform === 'darwin') {
-    exe.push('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-             '/Applications/Chromium.app/Contents/MacOS/Chromium',
-             '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge');
-  } else {
-    for (const b of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'])
-      if (spawnSync('which', [b]).status === 0) return b;
-    throw new Error('no Chrome/Chromium/Edge in PATH — install Chrome and rerun');
-  }
-  const hit = exe.find((p) => fs.existsSync(p));
-  if (!hit) throw new Error('Chrome/Edge not found — install Chrome and rerun (paths tried: ' + exe.join(' ; ') + ')');
-  return hit;
-}
 
 // --- Blank headless instance, random port, kept away from the user profile ---
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-chrome-'));

@@ -22,13 +22,19 @@
 
 </div>
 
-Le moteur est du HTML/CSS/JS **pur** : zéro dépendance, zéro build, chaque image est une fonction pure du temps (`render(t)`). Les films sont produits en code — SVG, dataviz, captures produit — jamais d'imagerie générée par IA.
+Tout est en HTML/CSS/JS ordinaire — zéro dépendance, zéro build — et chaque image est une fonction pure du temps (`render(t)`). Tout ce qui apparaît à l'écran est écrit ou capturé en code : formes, typographie, graphiques, captures du produit. Aucune image générée par IA.
 
 - **Un film = un dossier** — on ouvre `player.html` en double-clic, sans serveur ni build.
 - **QA déterministe** — les instants clés de chaque scène rendus en PNG par un Chrome headless dédié (~1,5 s par passe), plus collecte des erreurs par scène.
 - **Exports à la demande** — MP4 avec son, GIF, MOV transparent (ProRes 4444), ou un fichier HTML unique et lisible.
 - **Tous les formats** — 16:9 par défaut, presets 9:16 / 1:1 / 4:5 au scaffolding.
-- **Zéro npm install** — Node ≥ 22 + un Chrome/Edge local (+ ffmpeg pour la vidéo) ; Playwright en repli optionnel.
+
+## Prérequis
+
+- **[Node](https://nodejs.org) ≥ 22** — déjà requis par pi lui-même.
+- **Un [navigateur Chromium](https://helium.computer)** (Chrome, Edge, Helium, Brave…) — QA et export vidéo.
+- **Playwright** — repli optionnel si aucun navigateur Chromium n'est disponible ; il télécharge le sien (`npm i playwright`, `npx playwright install chromium`).
+- **[ffmpeg](https://ffmpeg.org)** — export vidéo (MP4 / GIF / alpha).
 
 ## Installation
 

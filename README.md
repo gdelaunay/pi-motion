@@ -22,13 +22,24 @@
 
 </div>
 
-The engine is **pure** HTML/CSS/JS: no dependency, no build, and every frame is a pure function of time (`render(t)`). Films are produced in code — SVG, data viz, product captures — never AI-generated imagery.
+Everything is plain HTML/CSS/JS — no dependency, no build — and every frame is a pure
+function of time (`render(t)`). Everything on screen is written or captured in code: shapes,
+typography, charts, product captures. No AI-generated imagery.
 
 - **Films as a folder** — open `player.html` by double-click, no server, no build.
-- **Deterministic QA** — key instants of every scene rendered to PNG by a dedicated headless Chrome (~1.5 s per pass), plus per-scene error collection.
-- **Exports on request** — MP4 with sound, GIF, transparent MOV (ProRes 4444), or a single readable HTML file.
+- **Deterministic QA** — key instants of every scene rendered to PNG by a dedicated
+  headless Chrome (~1.5 s per pass), plus per-scene error collection.
+- **Exports on request** — MP4 with sound, GIF, transparent MOV (ProRes 4444), or a
+  single readable HTML file.
 - **Any aspect ratio** — 16:9 default, 9:16 / 1:1 / 4:5 presets at scaffold time.
-- **Zero npm install** — Node ≥ 22 + a local Chrome/Edge (+ ffmpeg for video); Playwright is an optional fallback.
+
+## Requirements
+
+- **[Node](https://nodejs.org) ≥ 22** — already required by pi itself.
+- **A [Chromium browser](https://helium.computer)** (Chrome, Edge, Helium, Brave…) — QA and video export.
+- **Playwright** — optional fallback if no Chromium browser is available; downloads its
+  own (`npm i playwright`, `npx playwright install chromium`).
+- **[ffmpeg](https://ffmpeg.org)** — video export (MP4 / GIF / alpha).
 
 ## Install
 
