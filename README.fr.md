@@ -33,8 +33,7 @@ Tout est en HTML/CSS/JS ordinaire — zéro dépendance, zéro build — et chaq
 
 - **[Node](https://nodejs.org) ≥ 22** — déjà requis par pi lui-même.
 
-Recommandé :
-
+**Recommandé :**
 - **Un [navigateur Chromium](https://helium.computer)** (Chrome, Edge, Helium, Brave…) — QA et export vidéo.
 - **[ffmpeg](https://ffmpeg.org)** — export vidéo (MP4 / GIF / alpha).
 - Si vous n'avez aucun navigateur Chromium : **Playwright** en repli — il télécharge le sien (`npm i playwright`, `npx playwright install chromium`).
