@@ -36,10 +36,12 @@ typography, charts, product captures. No AI-generated imagery.
 ## Requirements
 
 - **[Node](https://nodejs.org) ≥ 22** — already required by pi itself.
+
+Recommended:
+
 - **A [Chromium browser](https://helium.computer)** (Chrome, Edge, Helium, Brave…) — QA and video export.
-- **Playwright** — optional fallback if no Chromium browser is available; downloads its
-  own (`npm i playwright`, `npx playwright install chromium`).
 - **[ffmpeg](https://ffmpeg.org)** — video export (MP4 / GIF / alpha).
+- If you have no Chromium browser: **Playwright** as fallback — downloads its own (`npm i playwright`, `npx playwright install chromium`).
 
 ## Install
 
