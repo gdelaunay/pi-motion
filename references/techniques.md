@@ -24,10 +24,16 @@ squash/stretch with a trail, parallax, camera zoom, 4 transitions (`fade`, `push
 - **Data**: numbers, charts that build themselves, gauges, maps with routes.
 - **Simulated interface**: cursor clicking, menus, typing, zoom into the detail.
 - **2.5D**: flipped cards, CSS perspective, simulated depth.
+- **3D / WebGL**: a real three.js scene, or an imported GL project (a shader background, a
+  product's effect), renders fine in the export — 6–30 ms/frame, the screenshot remains the
+  dominant cost. The only condition is the clock: an imported animation that owns its own
+  loop (`requestAnimationFrame` + `performance.now()`) must give it up and be driven from `t`,
+  otherwise the exported film runs 2–10× slower than the player and seeking breaks.
+  See the clock idiom below.
 
 ## Weak spots (avoid or fake)
 
-True 3D, photorealism, character acting in close-up, AI-generated images/video,
+Photorealism, character acting in close-up, AI-generated images/video,
 voice-over. No images taken from the web (rights): visuals are produced in code (SVG,
 product captures, optional matplotlib) or supplied by the client.
 
@@ -42,6 +48,12 @@ const p = eob(seg(t, 0.2, 1.1));
 const r = rng(i + 1); // fixed positions; flicker: eo((t * 0.8 + i * 0.37) % 1)
 // The background never holds still
 ui.drift(grid, t);
+// Imported animation that owns its own clock (rAF, performance.now):
+// stop its loop, then feed it t — render(t) stays pure. Without this the export
+// renders slower than real time, so the motion would not be the one you saw.
+bg.pause();                 // drop its own loop
+bg.phase = base + t;        // the effect's time becomes a function of t
+bg.draw();                  // optional: draw now instead of waiting for rAF
 ```
 
 ## Known pitfalls
