@@ -46,7 +46,7 @@ Ou simplement ouvrir `examples/demo/player.html` (double-clic) pour voir la dém
 | `assets/kit/` | Le moteur copié dans chaque film : `engine.js`, `audio.js`, `widgets.js`, `style.css`, `fonts/`, templates. **Seule copie du moteur.** |
 | `scripts/` | `new-film.js` (scaffold), `qa-cdp.js` (QA via Chrome headless dédié), `qa.js` (QA fallback Playwright), `pack.js` (standalone.html, lisible), `export-cdp.js` (vidéo via Chrome headless dédié), `export-mp4.js` (fallback Playwright), `peak.js` (mesure du niveau audio) |
 | `references/` | `api.md` (doc d'authoring), `techniques.md` (catalogue d'ambition) |
-| `examples/demo/` | Démo 6 scènes, le référentiel visuel de ce que le moteur sait faire — charge `engine.js`/`audio.js`/`widgets.js` directement depuis `assets/kit/`, ne garde que sa couche de présentation (`player.html`, `style.css`, `fonts/`, scènes) |
+| `examples/demo/` | Démo 6 scènes, le référentiel visuel de ce que le moteur sait faire — charge `engine.js`/`audio.js`/`widgets.js` directement depuis `assets/kit/`, ne garde que sa couche de présentation (`player.html`, `style.css`, scènes) |
 | `PROJECT.md` | État du projet, décisions, roadmap (français) |
 
 ## Installation comme skill pi

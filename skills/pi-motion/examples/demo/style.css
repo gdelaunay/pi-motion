@@ -1,9 +1,4 @@
 /* ---------- Page and player ---------- */
-/* Fonts vendored in fonts/ — the demo's original look, no external request */
-@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('fonts/Inter.woff2') format('woff2'); }
-@font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('fonts/InterTight.woff2') format('woff2'); }
-@font-face { font-family: 'DM Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/DMMono.woff2') format('woff2'); }
-
 html, body { margin: 0; height: 100%; background: #1b1d1c; color: #eee; font-family: system-ui, sans-serif; overflow: hidden }
 #viewport { position: absolute; left: 0; right: 0; top: 0; bottom: 56px; display: flex; align-items: center; justify-content: center }
 #controls { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 18px; box-sizing: border-box }
@@ -11,13 +6,14 @@ html, body { margin: 0; height: 100%; background: #1b1d1c; color: #eee; font-fam
 #scrub { flex: 1 }
 #time { font-variant-numeric: tabular-nums; width: 70px; text-align: right }
 
-/* ---------- The stage: 1920×1080, scaled by engine.js ---------- */
+/* ---------- The canvas ---------- */
 #stage {
-  /* Palette: changing these 4 colors recolors the whole film */
-  --ground: #F4F1EA;   /* background */
-  --main:   #2F5D50;   /* primary color */
-  --second: #1E2421;   /* text ink */
-  --accent: #E07A3F;   /* accent touches */
+  /* Palette: 4 colors + sage as a free 5th for scenes */
+  --ground: #EBE7E4;   /* background — moonstone */
+  --main:   #4B607C;   /* primary color — tidal-blue */
+  --second: #252F3D;   /* text ink — evening-blue */
+  --accent: #B86B52;   /* accent touches — terracotta-light */
+  --sage:   #A3A473;   /* free 5th color */
 
   /* Derived shades (follow the palette automatically) */
   --paper: color-mix(in srgb, var(--ground) 60%, white);
@@ -26,33 +22,46 @@ html, body { margin: 0; height: 100%; background: #1b1d1c; color: #eee; font-fam
   --ink2:  color-mix(in srgb, var(--second) 62%, var(--ground));
   --term:  color-mix(in srgb, var(--second) 92%, var(--main));
 
-  /* Fonts */
-  --sans: 'Inter', system-ui, sans-serif;
-  --display: 'Inter Tight', 'Inter', system-ui, sans-serif;
-  --mono: 'DM Mono', ui-monospace, monospace;
+  /* Fonts: vendored in the kit (assets/kit/fonts/) — Source Serif 4 + Commit Mono, both SIL OFL 1.1 */
+  --sans: 'Source Serif 4', Georgia, serif;
+  --display: 'Source Serif 4', Georgia, serif;
+  --mono: 'Commit Mono', ui-monospace, monospace;
 
   position: relative; width: 1920px; height: 1080px; flex: none; overflow: hidden;
   transform-origin: center center; background: var(--ground);
-  color: var(--second); font-family: var(--sans);
+  color: var(--second); font-family: var(--sans); font-weight: 500;
 }
 .scene { position: absolute; inset: 0; overflow: hidden }
 
-/* ---------- Classes shared by scenes ---------- */
+@font-face { font-family: 'Source Serif 4'; font-style: normal; font-weight: 200 900; font-display: swap; src: url('../../assets/kit/fonts/SourceSerif4.woff2') format('woff2'); }
+@font-face { font-family: 'Commit Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('../../assets/kit/fonts/CommitMono.woff2') format('woff2'); }
+
+/* ---------- Shared classes ---------- */
 .ground { position: absolute; inset: 0; background: var(--ground) }
 .grid { position: absolute; inset: -200px; opacity: .55; background-size: 60px 60px;
   background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px) }
 .words { position: absolute; margin: 0; display: flex; flex-direction: column; gap: 20px }
 .words > * { margin: 0 }
-.line { font-family: var(--display); font-size: 84px; line-height: 1.05; font-weight: 700; letter-spacing: -0.02em }
-.sub { font-size: 36px; color: var(--ink2) }
-.tag { font-size: 26px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .12em }
-.mono { font-family: var(--mono) }
-.word { display: inline-block } /* words split by TextFx */
-.char { display: inline-block } /* letters split by TextFx.letters */
+.line { font-family: var(--display); font-size: 84px; line-height: 1.08; font-weight: 550; letter-spacing: -0.015em; font-variant-ligatures: none }
+.sub { font-size: 36px; color: var(--ink2); line-height: 1.35 }
+.tag { font-size: 24px; font-weight: 400; color: var(--accent); text-transform: uppercase; letter-spacing: .18em; font-family: var(--mono) }
+.mono { font-family: var(--mono); font-weight: 400 }
+.word { display: inline-block }
+.ch { display: inline-block }
 
-/* Tool window (terminal, editor, browser…) */
-.win { position: absolute; background: var(--paper); border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.14), 0 0 0 2px var(--rule) }
-.win-bar { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 20px; background: var(--soft); font-size: 22px; color: var(--ink2) }
-.win-bar i { width: 14px; height: 14px; border-radius: 50%; background: var(--rule) }
-.win-bar span { margin-left: 12px }
+/* Scene label, bottom right */
+.idx { position: absolute; right: 64px; bottom: 40px; font-family: var(--mono); font-size: 19px;
+  letter-spacing: .18em; text-transform: uppercase; color: var(--ink2); opacity: .6 }
+
+/* Scene 2 — the code that types itself */
+.sc-pre { position: absolute; left: 34px; top: 26px; right: 20px; margin: 0; font-size: 21px; line-height: 1.66; white-space: pre; overflow: hidden }
+.sc-ln { white-space: pre; min-height: 1.66em }
+.sc-ln.cm { color: var(--accent); opacity: .85 }
+.sc-caret { color: var(--main) }
+
+/* Tool window */
+.win { position: absolute; background: var(--paper); border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px rgba(37, 47, 61, .18), 0 0 0 2px var(--rule) }
+.win-bar { height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 20px; background: var(--soft); font-size: 21px; color: var(--ink2) }
+.win-bar i { width: 13px; height: 13px; border-radius: 50%; background: var(--rule) }
+.win-bar span { margin-left: 12px; font-family: var(--mono); letter-spacing: .04em }
 .win-body { position: absolute; left: 0; right: 0; top: 52px; bottom: 0 }

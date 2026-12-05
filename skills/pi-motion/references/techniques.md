@@ -1,7 +1,7 @@
 # Technique catalog
 
 Ambition level per scene, from proven to feasible. The code of the proven techniques lives in
-`examples/demo/scenes/` (especially `lab.js`, "the toolbox").
+`examples/demo/scenes/` (especially `toolbox.js`, "the workshop").
 
 ## Covered by the demo (copy/adapt directly)
 

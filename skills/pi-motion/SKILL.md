@@ -11,7 +11,7 @@ Self-contained films: a folder you open by double-clicking `player.html`, no ser
 
 **Read before writing a scene:** `references/api.md` (contract + full kit API).
 **Ambition level per scene:** `references/techniques.md`.
-**Visual reference:** `examples/demo/` — 6 proven scenes, `scenes/lab.js` is the toolbox.
+**Visual reference:** `examples/demo/` — 6 proven scenes, `scenes/toolbox.js` is the workshop.
 All paths below are relative to this skill folder.
 
 ## Workflow

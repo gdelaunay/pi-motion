@@ -18,12 +18,15 @@
     "url": "git+https://github.com/TODO/pi-motion.git"
   },
   "pi": {
-    "skills": ["./skills/pi-motion"],
-    "image": "https://raw.githubusercontent.com/TODO/pi-motion/main/skills/pi-motion/examples/demo/qa/preview.png",
-    "video": "https://raw.githubusercontent.com/TODO/pi-motion/main/skills/pi-motion/examples/demo/qa/preview.mp4"
+    "skills": [
+      "./skills/pi-motion"
+    ],
+    "image": "https://raw.githubusercontent.com/TODO/pi-motion/main/media/preview.png",
+    "video": "https://raw.githubusercontent.com/TODO/pi-motion/main/media/preview.mp4"
   },
   "files": [
     "README.md",
-    "skills/pi-motion/**"
+    "skills/pi-motion/**",
+    "!skills/pi-motion/examples/demo/qa"
   ]
 }
