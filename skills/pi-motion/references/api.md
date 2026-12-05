@@ -60,6 +60,11 @@ Constants: `kit.W` and `kit.H` = the film canvas (default 1920×1080, follows `w
 
 4 variables at the top of `#stage` in `style.css` (`--ground`, `--main`, `--second`, `--accent`)
 recolor the whole film; the derived shades (`--paper`, `--rule`, `--soft`, `--ink2`, `--term`) follow.
+**Theme:** the derived shades assume a **light** `--ground` (the default). For a dark film,
+scaffold with `node scripts/new-film.js ... --dark` — it retargets `--paper` (slightly lighter
+than the ground, not a light gray) and `--ink2` (muted text mixed toward white, not toward the
+dark ground). `--rule`, `--soft` and `--term` mix into `--ground` and work either way. Started
+light and turning dark later? Override `--paper`/`--ink2` by hand in `#stage`.
 Fonts: change `--sans`, `--display`, `--mono` — the default fonts are **vendored in
 `fonts/`** (Source Serif 4 + Commit Mono, both SIL OFL 1.1 — see `fonts/LICENSES.txt`), no external loading; drop your
 own files into `fonts/` and declare them in `@font-face` at the top of `style.css`.

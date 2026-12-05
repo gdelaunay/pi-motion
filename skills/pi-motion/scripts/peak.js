@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /*
  * Measures a film's audio level: renders the score offline (renderWav, same synth as the
- * player) and prints peak + RMS + the S.master gain to apply for a peak ≈ 0.7
- * (see references/techniques.md, "Audio level").
+ * player) and prints peak + RMS + the absolute S.master({ gain }) to apply for a peak ≈ 0.7.
+ * The measured peak already includes the master gain currently set in the score, so the printed
+ * gain is absolute (replaces the current one), not a delta — see references/techniques.md, "Audio level").
  *
  *   node scripts/peak.js <dir>
  *
@@ -81,25 +82,33 @@ async function main() {
       awaitPromise: true, returnByValue: true,
       expression: `(async () => {
         if (!film.audio) return 'no-audio';
+        const masterDb = typeof film.audio._masterDb === 'function' ? (film.audio._masterDb() ?? 0) : null;
         const buf = await film.audio.render(); // raw AudioBuffer (OfflineAudioContext)
         let peak = 0, sum = 0, n = 0;
         for (let c = 0; c < buf.numberOfChannels; c++) {
           const d = buf.getChannelData(c);
           for (let i = 0; i < d.length; i += 4) { const a = Math.abs(d[i]); if (a > peak) peak = a; sum += d[i] * d[i]; n++; }
         }
-        return JSON.stringify({ peak, rms: Math.sqrt(sum / n), dur: buf.duration });
+        return JSON.stringify({ peak, rms: Math.sqrt(sum / n), dur: buf.duration, masterDb });
       })()`,
     });
     if (r.result.value === 'no-audio') {
       console.log('no music (no usable score.js) — nothing to measure.');
       process.exitCode = 1;
     } else {
-      const { peak, rms, dur } = JSON.parse(r.result.value);
-      console.log('score: ' + dur.toFixed(1) + ' s — peak ' + peak.toFixed(4) + ' · rms ' + rms.toFixed(4));
+      const { peak, rms, dur, masterDb } = JSON.parse(r.result.value);
+      console.log('score: ' + dur.toFixed(1) + ' s — peak ' + peak.toFixed(4) + ' · rms ' + rms.toFixed(4) +
+        (masterDb == null ? '' : ' · current master gain: ' + masterDb.toFixed(1) + ' dB'));
       if (peak > 0) {
-        const gain = 20 * Math.log10(0.7 / peak);
-        console.log((peak > 0.7 ? 'too loud' : peak < 0.35 ? 'low (check vel/master before compensating in dB)' : 'on target') +
-          ' → S.master({ gain: ' + (gain >= 0 ? '+' : '') + gain.toFixed(1) + ' }) targets a peak ≈ 0.7');
+        const delta = 20 * Math.log10(0.7 / peak); // correction relative to the current master gain
+        if (Math.abs(delta) < 0.3) { console.log('on target (peak ≈ 0.7) — nothing to change'); return; }
+        const label = peak > 0.7 ? 'too loud' : peak < 0.35 ? 'low (check vel before compensating in dB)' : 'slightly off';
+        if (masterDb == null) {
+          console.log(label + ' → add ' + (delta >= 0 ? '+' : '') + delta.toFixed(1) + ' dB to the current master gain (do NOT replace it)');
+        } else {
+          const abs = masterDb + delta;
+          console.log(label + ' → set S.master({ gain: ' + (abs >= 0 ? '+' : '') + abs.toFixed(1) + ' }) — absolute value, replaces the current gain');
+        }
       }
     }
     await ws.close();

@@ -85,9 +85,10 @@ Observed in practice; each one costs a blank scene or hours of debugging.
   Prefer pre-softened `radial-gradient`, a grain generated once on
   `<canvas>`, and animate `transform`/`opacity`.
 - **Audio level**: aim for a peak around 0.7 after the montage. Measure with
-  `node scripts/peak.js <dir>` (renders the score offline and prints the peak).
-  `S.master({gain})` is expressed in **dB** (default 0): for a measured peak `p`, set
-  `S.master({ gain: 20 * Math.log10(0.7 / p) })` (negative when too loud).
+  `node scripts/peak.js <dir>`: it renders the score offline (so the peak it reports
+  **already includes the master gain set in the score**) and prints the exact
+  `S.master({ gain })` to set — an **absolute dB value that replaces the current
+  gain**, not a delta. Never eyeball the dB yourself from the measured peak.
 - **2D canvas (material)**: the kit is DOM/SVG; a full-frame `<canvas>` per scene
   remains the right answer for organic material (grass, dust, ink).
   Observed pitfalls: an invalid `fillStyle` (`'rgb(NaN,NaN,NaN)'` from a `mix()` that only

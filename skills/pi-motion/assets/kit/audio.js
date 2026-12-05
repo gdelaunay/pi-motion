@@ -98,6 +98,8 @@
     };
     return {
       events,
+      // Current master gain (dB), as set by S.master in the score — read by scripts/peak.js.
+      _masterDb: () => masterDb,
       // Real-time: sliding-window scheduler (LOOK s ahead).
       // Scheduling all ~1000 events at once creates thousands of live nodes:
       // the audio thread misses its deadlines → random crackles.

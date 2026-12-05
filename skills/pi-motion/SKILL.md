@@ -25,17 +25,20 @@ All paths below are relative to this skill folder.
 2. **Storyboard — propose a brief one, get it approved.** Scene list (id, duration ~3–8 s, one idea per
    scene), **format** (16:9 default; 9:16 for social, 1:1, 4:5), palette (4 colors),
    musical intentions. No code before approval.
-3. **Scaffold.** `node scripts/new-film.js <dir> <scene1> [scene2 ...] [--format 9:16]` —
-   copies the kit (`assets/kit/`) and creates one skeleton per scene. Deliver the film **in its
-   own folder**, never in the middle of the target project.
+3. **Scaffold.** `node scripts/new-film.js <dir> <scene1> [scene2 ...] [--format 9:16] [--dark]` —
+   copies the kit (`assets/kit/`) and creates one skeleton per scene. Deliver the film in a
+   dedicated subfolder of the target project — `motion/` or `pi-motion/` are good names —
+   unless the user asks for another location. The one thing to avoid: loose film files
+   mixed into the project's own files. Add `--dark` for a dark film (see Palette).
 4. **Write the scenes** (`scenes/*.js`). One idea per scene; ambition set by
    `references/techniques.md`. Golden rules:
    - everything derives from `t` — otherwise seeking and export break;
    - randomness only through `rng(seed)`;
    - durations live in `film.js`, never hard-coded in scenes.
 5. **Music** (`score.js`): sync on `T.<scene>`, sound effects on the action (`S.fx('pop', T.intro + 1.4)`).
-   Level: aim for a peak ≈ 0.7 — measure with `node scripts/peak.js <dir>`, then
-   `S.master({ gain: 20·log10(0.7/peak) })` (dB).
+   Level: aim for a peak ≈ 0.7 — measure with `node scripts/peak.js <dir>`, which prints the
+   exact `S.master({ gain })` to set (an absolute dB value that replaces the current gain —
+   the measured peak already includes it).
    Once the video is exported, a level change **never** needs a re-render: `master` is a
    global linear gain, so fix the existing file by copying the video track and re-encoding
    only the audio —
@@ -63,8 +66,10 @@ All paths below are relative to this skill folder.
    - **Without anything**: ask the user to open `player.html` and describe what they see
      (space = pause, bar = seek).
 7. **Delivery** — by default, **the folder is enough**: open `player.html` in the
-   user's browser, wait for feedback, iterate. The outputs below are options
-   **only on explicit request** ("make it an mp4", "a gif for
+   user's browser, wait for feedback, iterate. Always close the delivery by listing what you
+   can export on request: **mp4** (with sound), **gif**, **transparent alpha** (overlay),
+   **single-file HTML** — and say so unprompted, agents tend to forget. The outputs below are
+   options **only on explicit request** ("make it an mp4", "a gif for
    social", "a single file") — never export automatically, even for a short film:
    - a single file: `node scripts/pack.js <dir> [output.html]` — everything inlined
      kept readable — scenes can be reworked directly in the file);
