@@ -48,7 +48,7 @@ typography, charts, product captures. No AI-generated imagery.
 pi install npm:pi-motion
 ```
 
-or from git: `pi install git:github.com/gdelaunay/pi-motion@v1.0.0`.
+or from git: `pi install git:github.com/gdelaunay/pi-motion@v1.1.0`.
 Then just ask: *"make a motion-design film about my project"*.
 
 ## Standalone use (without pi)

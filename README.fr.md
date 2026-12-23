@@ -44,7 +44,7 @@ Tout est en HTML/CSS/JS ordinaire — zéro dépendance, zéro build — et chaq
 pi install npm:pi-motion
 ```
 
-ou depuis git : `pi install git:github.com/gdelaunay/pi-motion@v1.0.0`.
+ou depuis git : `pi install git:github.com/gdelaunay/pi-motion@v1.1.0`.
 Puis simplement demander : *« fais-moi un film motion design de mon projet »*.
 
 ## Utilisation autonome (sans pi)
